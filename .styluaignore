@@ -1,4 +1,4 @@
-# generierte Dateien und Entwicklungsordner nicht formatieren
+# Entwicklungsordner und fremde Bibliotheken nicht formatieren
 dev/
 libs/
 Libs/
@@ -8,4 +8,3 @@ tools/
 readme/
 changelog/
 Media/
-Translations.lua

@@ -10,17 +10,47 @@ local ACC = {}
 CS.Account = ACC
 
 local SEP = "\001"
-local MAX_CHILDREN = 150      -- Tabellen mit mehr Einträgen sind Daten (Listen, Preise, Bestände), keine Einstellungen
+local MAX_CHILDREN = 150 -- Tabellen mit mehr Einträgen sind Daten (Listen, Preise, Bestände), keine Einstellungen
 local MAX_ARRAY = 30
 local MAX_DEPTH = 8
 local MAX_PER_SV = 4000
 local MAX_STRING = 120
 -- Schlüssel, die nach Spieldaten statt nach Einstellungen aussehen (Kleinbuchstaben, Teil des Namens)
 local NOISE = {
-    "time", "date", "last", "seen", "stamp", "count", "cache", "log", "history", "version", "session", "played",
-    "money", "gold", "stat", "guid", "seed", "dump", "debug", "scan", "price", "record", "archive", "queue", "recent",
-    "backup", "progress", "achievement", "unlocked", "death", "revision", "latest",
-    "displaytext", "total",
+    "time",
+    "date",
+    "last",
+    "seen",
+    "stamp",
+    "count",
+    "cache",
+    "log",
+    "history",
+    "version",
+    "session",
+    "played",
+    "money",
+    "gold",
+    "stat",
+    "guid",
+    "seed",
+    "dump",
+    "debug",
+    "scan",
+    "price",
+    "record",
+    "archive",
+    "queue",
+    "recent",
+    "backup",
+    "progress",
+    "achievement",
+    "unlocked",
+    "death",
+    "revision",
+    "latest",
+    "displaytext",
+    "total",
 }
 
 -- Arbeit in Häppchen: läuft die Aufnahme im Hintergrund (Coroutine), gibt sie nach STEP Schritten den Frame frei,
@@ -36,8 +66,20 @@ local function Tick()
 end
 
 -- Schlüssel, die bei fast allen Addons Daten pro Char/Realm enthalten (AceDB-Namensräume, Char-Listen)
-local PER_CHAR_KEYS = { char = true, chars = true, characters = true, realm = true, realms = true, faction = true,
-    factionrealm = true, profilekeys = true, class = true, race = true, toons = true, alts = true }
+local PER_CHAR_KEYS = {
+    char = true,
+    chars = true,
+    characters = true,
+    realm = true,
+    realms = true,
+    faction = true,
+    factionrealm = true,
+    profilekeys = true,
+    class = true,
+    race = true,
+    toons = true,
+    alts = true,
+}
 
 local function Noise(key)
     if type(key) ~= "string" then return false end
@@ -71,8 +113,8 @@ end
 local function IdLike(k)
     if type(k) == "number" then return true end
     if type(k) ~= "string" then return true end
-    if k:find("^%-?%d") then return true end                  -- 12345, "12345", "1:2"
-    if k:find("^%u%a+%-%d+%-%x+") then return true end        -- GUIDs: "Player-6949-01188C11", "Creature-…"
+    if k:find("^%-?%d") then return true end -- 12345, "12345", "1:2"
+    if k:find("^%u%a+%-%d+%-%x+") then return true end -- GUIDs: "Player-6949-01188C11", "Creature-…"
     if k:find(" %- ") or k:find("[|%[%]]") or k:find(":%d") or k:find("::", 1, true) then return true end -- "Name - Realm", "item:123", "Name::Realm", Links (ATT-Optionen wie "Auto:List" bleiben)
     if #k > 40 then return true end
     -- Daten eines Chars: Schlüssel mit dem eigenen Namen samt Realm („Name-Realm“) oder dem Realm-Namen
@@ -91,12 +133,12 @@ local function LooksLikeData(t)
         n = n + 1
         if IdLike(k) then ids = ids + 1 end
         if type(v) == "table" then sub = sub + 1 end
-        if n > 400 then return true end                        -- so viele Einträge hat keine Einstellungs-Tabelle
-        if n >= 60 and ids / n > 0.5 then return true end      -- früh erkannt: nach IDs geordnet
+        if n > 400 then return true end -- so viele Einträge hat keine Einstellungs-Tabelle
+        if n >= 60 and ids / n > 0.5 then return true end -- früh erkannt: nach IDs geordnet
         Tick()
     end
-    if n >= 12 and ids / n > 0.5 then return true end         -- nach IDs geordnet
-    if sub > MAX_CHILDREN then return true end                -- sehr viele Unter-Einträge (Datensätze)
+    if n >= 12 and ids / n > 0.5 then return true end -- nach IDs geordnet
+    if sub > MAX_CHILDREN then return true end -- sehr viele Unter-Einträge (Datensätze)
     return false
 end
 
@@ -104,7 +146,10 @@ local MAX_TABLES_PER_SV = 1500
 local function Flatten(out, prefix, tbl, depth, budget)
     if depth > MAX_DEPTH or budget.n >= MAX_PER_SV then return end
     budget.t = (budget.t or 0) + 1
-    if budget.t > MAX_TABLES_PER_SV then budget.n = MAX_PER_SV return end -- riesige Tabelle: hier aufhören
+    if budget.t > MAX_TABLES_PER_SV then
+        budget.n = MAX_PER_SV
+        return
+    end -- riesige Tabelle: hier aufhören
     if LooksLikeData(tbl) then return end
     for k, v in pairs(tbl) do
         if budget.n >= MAX_PER_SV then return end
@@ -129,9 +174,7 @@ end
 local A = C_AddOns or {}
 local svInfo -- sv -> { addon = Name, title = Titel }
 
-local function StripCodes(s)
-    return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
-end
+local function StripCodes(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 local function Meta(name, field)
     local f = A.GetAddOnMetadata or GetAddOnMetadata
@@ -177,7 +220,9 @@ local function TitleFor(sv, addons)
     for _, a in ipairs(addons) do
         local an = a.name:lower():gsub("[^%w]", "")
         local sn = low:gsub("[^%w]", "")
-        if #an >= 3 and sn:sub(1, #an) == an and #an > bestLen then best, bestLen = a, #an end
+        if #an >= 3 and sn:sub(1, #an) == an and #an > bestLen then
+            best, bestLen = a, #an
+        end
     end
     return best and best.title or sv, best and best.name or nil
 end
@@ -203,14 +248,23 @@ function ACC.SavedVariables(fresh)
             addons[#addons + 1] = { name = name, title = title }
             local list = Meta(name, "SavedVariables")
             if list then
-                for sv in list:gmatch("[^,%s]+") do svInfo[sv] = { addon = name, title = title } end
+                for sv in list:gmatch("[^,%s]+") do
+                    svInfo[sv] = { addon = name, title = title }
+                end
             end
         end
     end
     for k, v in pairs(_G) do
         Tick()
-        if type(k) == "string" and type(v) == "table" and not svInfo[k] and not k:find("^CharSync")
-            and LooksLikeSVName(k) and not IsFrameTable(v) and not HasFunctions(v) then
+        if
+            type(k) == "string"
+            and type(v) == "table"
+            and not svInfo[k]
+            and not k:find("^CharSync")
+            and LooksLikeSVName(k)
+            and not IsFrameTable(v)
+            and not HasFunctions(v)
+        then
             local title, addon = TitleFor(k, addons)
             svInfo[k] = { addon = addon, title = title } -- ohne passenden Addon-Namen steht der Tabellenname
         end
@@ -270,10 +324,16 @@ local function DoCapture()
     return out
 end
 
-local function Copy(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
+local function Copy(t)
+    local c = {}
+    for k, v in pairs(t) do
+        c[k] = v
+    end
+    return c
+end
 
-ACC.sync = false            -- Tests: alles sofort statt im Hintergrund
-ACC.MAX_AGE = 20            -- Sekunden, bis eine Aufnahme als veraltet gilt
+ACC.sync = false -- Tests: alles sofort statt im Hintergrund
+ACC.MAX_AGE = 20 -- Sekunden, bis eine Aufnahme als veraltet gilt
 local cache, cacheAt = nil, -1000
 local job, waiters = nil, {}
 
@@ -292,8 +352,11 @@ function ACC.Request(cb)
     if cb then waiters[#waiters + 1] = cb end
     if ACC.sync or not (coroutine and C_Timer and C_Timer.After) then
         ACC.Capture(true)
-        local list = waiters; waiters = {}
-        for _, f in ipairs(list) do f(cache) end
+        local list = waiters
+        waiters = {}
+        for _, f in ipairs(list) do
+            f(cache)
+        end
         return
     end
     if job then return end
@@ -301,15 +364,19 @@ function ACC.Request(cb)
     local function Step()
         local ok, res = coroutine.resume(job)
         if not ok then
-            job = nil; waiters = {}
+            job = nil
+            waiters = {}
             CS.Print(L["|cffff6060Nicht übernommen:|r %s (%s)"]:format(L["Accountweite Einstellungen"], tostring(res)))
             return
         end
         if coroutine.status(job) == "dead" then
             job = nil
             cache, cacheAt = res, Now()
-            local list = waiters; waiters = {}
-            for _, f in ipairs(list) do f(cache) end
+            local list = waiters
+            waiters = {}
+            for _, f in ipairs(list) do
+                f(cache)
+            end
         else
             C_Timer.After(0, Step)
         end
@@ -324,9 +391,7 @@ function ACC.NoteFrameBefore(name, p)
     local base = CS.db and CS.db.trackAccount and CS.db.acctBase
     if not (base and base.data and p) then return end
     local id = "frame" .. SEP .. name
-    if base.data[id] == nil then
-        base.data[id] = ("%s|%s|%s|%.1f|%.1f"):format(p.point, p.rel, p.relPoint, p.x or 0, p.y or 0)
-    end
+    if base.data[id] == nil then base.data[id] = ("%s|%s|%s|%.1f|%.1f"):format(p.point, p.rel, p.relPoint, p.x or 0, p.y or 0) end
     ACC.Invalidate()
 end
 function ACC.Invalidate() cacheAt = -1000 end
@@ -356,7 +421,9 @@ end
 
 local function Split(id)
     local parts = {}
-    for seg in (id .. SEP):gmatch("(.-)" .. SEP) do parts[#parts + 1] = seg end
+    for seg in (id .. SEP):gmatch("(.-)" .. SEP) do
+        parts[#parts + 1] = seg
+    end
     return parts
 end
 
@@ -379,7 +446,10 @@ local function WriteValue(id, value)
         return
     end
     local sv = parts[2]
-    if #parts == 2 then _G[sv] = value return end
+    if #parts == 2 then
+        _G[sv] = value
+        return
+    end
     if type(_G[sv]) ~= "table" then _G[sv] = {} end
     local t = _G[sv]
     local chain = {}
@@ -393,7 +463,11 @@ local function WriteValue(id, value)
     if value == nil then
         for i = #chain, 1, -1 do
             local parent, k = chain[i][1], chain[i][2]
-            if next(parent[k]) == nil then parent[k] = nil else break end
+            if next(parent[k]) == nil then
+                parent[k] = nil
+            else
+                break
+            end
         end
     end
 end
@@ -407,7 +481,9 @@ local LIVE = {
         if key ~= "minimapPos" and key ~= "hide" then return false end
         local DBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
         if not (DBIcon and DBIcon.GetButtonList and DBIcon.Refresh) then return false end
-        for _, name in ipairs(DBIcon:GetButtonList() or {}) do pcall(DBIcon.Refresh, DBIcon, name) end
+        for _, name in ipairs(DBIcon:GetButtonList() or {}) do
+            pcall(DBIcon.Refresh, DBIcon, name)
+        end
         return true
     end,
     -- WoW-Optionen wirken sofort
@@ -480,14 +556,20 @@ function ACC.Diff()
     if not base or not base.data then return items end
     local now = cache
     if not now or Now() - cacheAt >= ACC.MAX_AGE then
-        if ACC.sync then now = ACC.Capture(true)
+        if ACC.sync then
+            now = ACC.Capture(true)
         else
-            ACC.Request(function() if CS.UI then CS.UI.Refresh() end end)
+            ACC.Request(function()
+                if CS.UI then CS.UI.Refresh() end
+            end)
             if not now then return nil end
         end
     end
     local ids, seen = {}, {}
-    for id in pairs(base.data) do ids[#ids + 1] = id; seen[id] = true end
+    for id in pairs(base.data) do
+        ids[#ids + 1] = id
+        seen[id] = true
+    end
     -- Tabellen, die es beim Einloggen schon gab (alle Vorfahren der gemerkten Einträge)
     local existed = {}
     for id in pairs(base.data) do
@@ -499,12 +581,17 @@ function ACC.Diff()
             p = cut
         end
     end
-    for id in pairs(now) do if not seen[id] then ids[#ids + 1] = id end end
+    for id in pairs(now) do
+        if not seen[id] then ids[#ids + 1] = id end
+    end
     -- neu angelegte Untertabellen: oberste neue Tabelle je Eintrag und wie viele Werte darin stecken
     local function Parent(x) return x:match("^(.*)" .. SEP .. "[^" .. SEP .. "]*$") end
     local function FreshTop(id)
         local top, p = nil, Parent(id)
-        while p and not existed[p] do top = p; p = Parent(p) end
+        while p and not existed[p] do
+            top = p
+            p = Parent(p)
+        end
         return top
     end
     local freshCount = {}
@@ -516,7 +603,9 @@ function ACC.Diff()
     end
     for _, id in ipairs(ids) do
         local old, cur = base.data[id], now[id]
-        if id:find("^frame" .. SEP) and (CS.IsPooledName(Split(id)[2]) or CS.SkipFrameName(Split(id)[2] or "")) then old, cur = nil, nil end -- Markierungen: nie zeigen
+        if id:find("^frame" .. SEP) and (CS.IsPooledName(Split(id)[2]) or CS.SkipFrameName(Split(id)[2] or "")) then
+            old, cur = nil, nil
+        end -- Markierungen: nie zeigen
         -- ganzer neuer Datensatz (z. B. ATT legt beim Verschieben ein Fenster mit Hintergrund, Farben … an): kein Rauschen.
         -- Kleine neue Tabellen (z. B. eine Position {x, y}) bleiben sichtbar und zurücksetzbar.
         local top = old == nil and not id:find("^frame" .. SEP) and FreshTop(id) or nil
@@ -529,8 +618,16 @@ function ACC.Diff()
         if not freshTable and CS.Ser(old) ~= CS.Ser(cur) and not (CS.db.excluded and CS.db.excluded["acct:" .. id]) then
             local group, label, tech = Describe(id)
             items[#items + 1] = {
-                id = id, key = "acct:" .. id, group = group, label = label, tech = tech, acct = true,
-                old = Show(old, id), cur = Show(cur, id), oldValue = old, curValue = cur,
+                id = id,
+                key = "acct:" .. id,
+                group = group,
+                label = label,
+                tech = tech,
+                acct = true,
+                old = Show(old, id),
+                cur = Show(cur, id),
+                oldValue = old,
+                curValue = cur,
             }
         end
     end
@@ -541,18 +638,20 @@ function ACC.Diff()
     return items
 end
 
-local function ReloadHint()
-    StaticPopup_Show("CHARSYNC_RELOAD")
-end
+local function ReloadHint() StaticPopup_Show("CHARSYNC_RELOAD") end
 
 -- Zugehörige Fenster/Icons eines Addon-Werts: alle Fenster-Einträge, deren Name mit demselben Wort beginnt wie die
 -- Einstellungs-Tabelle des Addons (z. B. Tabelle „XyzDB“ -> Fenster „XyzMinimapButton“, „XyzMainFrame“).
 -- Viele Addons lesen ihre gespeicherte Position nur beim Laden; das Fenster selbst mitzusetzen macht es sofort sichtbar.
-local SV_STRIP = { "savedvariables", "settings", "config", "options", "profiles", "variables", "_sets", "sets", "vars", "prefs", "saved", "conf", "db" }
+local SV_STRIP =
+    { "savedvariables", "settings", "config", "options", "profiles", "variables", "_sets", "sets", "vars", "prefs", "saved", "conf", "db" }
 local function SVStem(sv)
     local s = sv:lower()
     for _, suf in ipairs(SV_STRIP) do
-        if #s > #suf + 3 and s:sub(-#suf) == suf then s = s:sub(1, -#suf - 1) break end
+        if #s > #suf + 3 and s:sub(-#suf) == suf then
+            s = s:sub(1, -#suf - 1)
+            break
+        end
     end
     s = s:gsub("[%d_]+$", "")
     return s
@@ -599,7 +698,9 @@ local function LooksLikePosition(parts)
     for i = 3, #parts do
         local k = tostring(Dec(parts[i])):lower()
         if k == "x" or k == "y" then return true end
-        for _, w in ipairs(POS_WORDS) do if k:find(w, 1, true) then return true end end
+        for _, w in ipairs(POS_WORDS) do
+            if k:find(w, 1, true) then return true end
+        end
     end
     return false
 end
@@ -620,7 +721,10 @@ function ACC.LinkedFrames(item)
 end
 
 function ACC.Reset(item, quiet, noLinked)
-    if InCombatLockdown() then CS.Print(L["Im Kampf nicht möglich."]) return false end
+    if InCombatLockdown() then
+        CS.Print(L["Im Kampf nicht möglich."])
+        return false
+    end
     local linked = (not noLinked) and ACC.LinkedFrames(item) or {}
     local ok, err = pcall(WriteValue, item.id, item.oldValue)
     if cache then cache[item.id] = item.oldValue end
@@ -663,6 +767,4 @@ function ACC.ResetItems(list)
     if needReload then ReloadHint() end
 end
 
-function ACC.ResetAll()
-    ACC.ResetItems(ACC.Diff())
-end
+function ACC.ResetAll() ACC.ResetItems(ACC.Diff()) end

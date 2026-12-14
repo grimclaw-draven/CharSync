@@ -13,15 +13,21 @@ local function ItemOn(it)
     return CS.IsChecked(it)
 end
 local function SetItemOn(it, v)
-    if it.excl then CS.db.excluded[it.key] = (not v) and true or nil
-    elseif Resettable(it) then UI.resetSel[it.key] = v or nil
-    elseif not it.blocked then CS.SetChecked(it, v) end
+    if it.excl then
+        CS.db.excluded[it.key] = (not v) and true or nil
+    elseif Resettable(it) then
+        UI.resetSel[it.key] = v or nil
+    elseif not it.blocked then
+        CS.SetChecked(it, v)
+    end
 end
 -- Haken in der Überschrift eines Abschnitts: hakt alles darin an bzw. ab
 local function HeaderCheck(r, list, indent)
     indent = indent or 0
     local sel = {}
-    for _, it in ipairs(list) do if not it.isError and not it.blocked then sel[#sel + 1] = it end end
+    for _, it in ipairs(list) do
+        if not it.isError and not it.blocked then sel[#sel + 1] = it end
+    end
     r.groupItems = sel
     r.header:ClearAllPoints()
     r.header:SetPoint("RIGHT", r, "RIGHT", -4, 0)
@@ -31,7 +37,12 @@ local function HeaderCheck(r, list, indent)
         return
     end
     local all = true
-    for _, it in ipairs(sel) do if not ItemOn(it) then all = false break end end
+    for _, it in ipairs(sel) do
+        if not ItemOn(it) then
+            all = false
+            break
+        end
+    end
     r.check:ClearAllPoints()
     r.check:SetPoint("BOTTOMLEFT", 2 + indent, 0)
     r.check:SetEnabled(true)
@@ -54,7 +65,9 @@ local function Tip(widget, title, lines)
         GameTooltip:SetText(title, 1, 1, 1, 1, true)
         local list = type(lines) == "function" and lines() or lines
         if type(list) == "string" then list = { list } end
-        for _, l in ipairs(list or {}) do GameTooltip:AddLine(l, nil, nil, nil, true) end
+        for _, l in ipairs(list or {}) do
+            GameTooltip:AddLine(l, nil, nil, nil, true)
+        end
         GameTooltip:Show()
     end)
     widget:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -94,7 +107,9 @@ local function MacroBlock(lines, title, m, color)
     lines[#lines + 1] = ("|cffffd100%s|r %s%s"):format(title, icon, CS.MacroLabel(m.name))
     local body = tostring(m.body or "")
     if body == "" then lines[#lines + 1] = "   |cff999999" .. L["(leer)"] .. "|r" end
-    for line in body:gmatch("[^\n]+") do lines[#lines + 1] = "   " .. color .. (line:gsub("|", "||")) .. "|r" end
+    for line in body:gmatch("[^\n]+") do
+        lines[#lines + 1] = "   " .. color .. (line:gsub("|", "||")) .. "|r"
+    end
 end
 
 local function MacroLines(lines, it, own)
@@ -127,7 +142,9 @@ local function ItemTooltip(it)
         lines[#lines + 1] = L["|cffffd100Vorher:|r %s"]:format(it.old)
         lines[#lines + 1] = L["|cffffd100Jetzt:|r %s"]:format(it.cur)
         lines[#lines + 1] = " "
-        lines[#lines + 1] = "|cff999999" .. L["Zurücksetzen = alten Wert wiederherstellen. Übernehmen = neuen Wert als Stand merken."] .. "|r"
+        lines[#lines + 1] = "|cff999999"
+            .. L["Zurücksetzen = alten Wert wiederherstellen. Übernehmen = neuen Wert als Stand merken."]
+            .. "|r"
         lines[#lines + 1] = "|cff999999" .. L["Rechtsklick: diese Einstellung nie verfolgen."] .. "|r"
         lines[#lines + 1] = "|cff777777" .. L["Intern: %s"]:format(tostring(it.tech)) .. "|r"
         return lines
@@ -150,7 +167,8 @@ local function ItemTooltip(it)
     end
     if CS.IsOwn(it) then
         -- Vorlage-Char: Änderung seit dem Speichern der Vorlage
-        lines[#lines + 1] = L["Seit dem Speichern der Vorlage geändert. Mit „Vorlage aktualisieren“ geht diese Änderung an die anderen Chars."]
+        lines[#lines + 1] =
+            L["Seit dem Speichern der Vorlage geändert. Mit „Vorlage aktualisieren“ geht diese Änderung an die anderen Chars."]
         lines[#lines + 1] = " "
         lines[#lines + 1] = L["|cffffd100In der Vorlage:|r %s"]:format(tostring(it.tplText or it.new or ""))
         lines[#lines + 1] = L["|cffffd100Jetzt:|r %s"]:format(tostring(it.curText or it.cur or ""))
@@ -161,7 +179,10 @@ local function ItemTooltip(it)
     lines[#lines + 1] = " "
     local def = CS.MODULES[it.module]
     local tpl = def and CS.Template(def.scope)
-    lines[#lines + 1] = L["|cffffd100Vorlage (%s):|r %s"]:format(tpl and CS.ClassText(tpl.class, tpl.sourceName, "|cffffd100") or "?", tostring(it.new or ""))
+    lines[#lines + 1] = L["|cffffd100Vorlage (%s):|r %s"]:format(
+        tpl and CS.ClassText(tpl.class, tpl.sourceName, "|cffffd100") or "?",
+        tostring(it.new or "")
+    )
     lines[#lines + 1] = L["|cffffd100Dieser Char:|r %s"]:format(tostring(it.cur or ""))
     if it.effect and it.effect ~= "" then
         lines[#lines + 1] = " "
@@ -169,7 +190,9 @@ local function ItemTooltip(it)
     end
     if it.details and #it.details > 0 then
         lines[#lines + 1] = " "
-        for _, d in ipairs(it.details) do lines[#lines + 1] = d end
+        for _, d in ipairs(it.details) do
+            lines[#lines + 1] = d
+        end
     end
     MacroLines(lines, it, false)
     if it.blocked then
@@ -223,13 +246,17 @@ local function GetRow(i)
     r.btn1 = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
     r.btn1:SetSize(100, 20)
     r.btn1:SetPoint("RIGHT", r.btn2, "LEFT", -4, 0)
-    r.btn1:Hide(); r.btn2:Hide()
+    r.btn1:Hide()
+    r.btn2:Hide()
     -- Einrückung (Einträge unter einer Addon-Gruppe): Haken, Text und Hintergrund nach rechts
     r.indent = 0
     function r.SetIndent(n)
         r.indent = n or 0
-        r.check:ClearAllPoints(); r.check:SetPoint("TOPLEFT", 2 + r.indent, -4)
-        r.bg:ClearAllPoints(); r.bg:SetPoint("TOPLEFT", r.indent, 0); r.bg:SetPoint("BOTTOMRIGHT")
+        r.check:ClearAllPoints()
+        r.check:SetPoint("TOPLEFT", 2 + r.indent, -4)
+        r.bg:ClearAllPoints()
+        r.bg:SetPoint("TOPLEFT", r.indent, 0)
+        r.bg:SetPoint("BOTTOMRIGHT")
     end
     -- Platz rechts für Knöpfe frei halten
     function r.SetRightInset(off)
@@ -272,7 +299,9 @@ local function GetRow(i)
     r.check:SetScript("OnClick", function(self)
         if r.groupItems then
             local v = self:GetChecked() and true or false
-            for _, it in ipairs(r.groupItems) do SetItemOn(it, v) end
+            for _, it in ipairs(r.groupItems) do
+                SetItemOn(it, v)
+            end
             UI.Refresh()
         elseif r.item and r.item.excl then
             SetItemOn(r.item, self:GetChecked())
@@ -295,7 +324,9 @@ local function GetRow(i)
         if not r.item then return end
         GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
         GameTooltip:SetText(r.item.label, 1, 1, 1, 1, true)
-        for _, l in ipairs(ItemTooltip(r.item)) do GameTooltip:AddLine(l, nil, nil, nil, true) end
+        for _, l in ipairs(ItemTooltip(r.item)) do
+            GameTooltip:AddLine(l, nil, nil, nil, true)
+        end
         GameTooltip:Show()
     end
     r:SetScript("OnEnter", enter)
@@ -323,7 +354,12 @@ local function TemplateLine(scope)
     local title = scope == "class" and L["Vorlage für %s"]:format(CS.ClassText(class, classLocal, "|cffffd100")) or L["Allgemeine Vorlage"]
     if not tpl then return ("|cffffd100%s:|r |cff999999%s|r"):format(title, L["noch keine"]) end
     local me = (tpl.source == CS.CharKey()) and (" |cff00ff00" .. L["(dieser Char)"] .. "|r") or ""
-    return ("|cffffd100%s:|r %s%s – %s"):format(title, CS.ClassText(tpl.class, CS.SourceLabel(tpl)), me, date(L["%d.%m.%Y um %H:%M"], tpl.time or 0))
+    return ("|cffffd100%s:|r %s%s – %s"):format(
+        title,
+        CS.ClassText(tpl.class, CS.SourceLabel(tpl)),
+        me,
+        date(L["%d.%m.%Y um %H:%M"], tpl.time or 0)
+    )
 end
 
 function UI.Build()
@@ -336,8 +372,12 @@ function UI.Build()
     window:SetSize(math.min(MaxW(), math.max(MIN_W, size.w or WIDTH)), math.min(MaxH(), math.max(MIN_H, size.h or HEIGHT)))
     window:SetResizable(true)
     local function SetBounds()
-        if window.SetResizeBounds then window:SetResizeBounds(MIN_W, MIN_H, MaxW(), MaxH())
-        elseif window.SetMinResize then window:SetMinResize(MIN_W, MIN_H); if window.SetMaxResize then window:SetMaxResize(MaxW(), MaxH()) end end
+        if window.SetResizeBounds then
+            window:SetResizeBounds(MIN_W, MIN_H, MaxW(), MaxH())
+        elseif window.SetMinResize then
+            window:SetMinResize(MIN_W, MIN_H)
+            if window.SetMaxResize then window:SetMaxResize(MaxW(), MaxH()) end
+        end
     end
     SetBounds()
     local grip = CreateFrame("Button", nil, window)
@@ -368,8 +408,11 @@ function UI.Build()
         -- Fenster nach oben schieben, während es weiter wächst – es spränge auf volle Höhe
         local maxW = math.max(MIN_W, math.floor((UIParent:GetWidth() or 1600) - (left or 0) - 8))
         local maxH = math.max(MIN_H, math.floor((top or 900) - 8))
-        if window.SetResizeBounds then window:SetResizeBounds(MIN_W, MIN_H, math.min(MaxW(), maxW), math.min(MaxH(), maxH))
-        else SetBounds() end
+        if window.SetResizeBounds then
+            window:SetResizeBounds(MIN_W, MIN_H, math.min(MaxW(), maxW), math.min(MaxH(), maxH))
+        else
+            SetBounds()
+        end
         window:SetClampedToScreen(false)
         window.sizing = true
         window:StartSizing("BOTTOMRIGHT")
@@ -429,7 +472,11 @@ function UI.Build()
         UI.Refresh()
     end)
     window.save:SetPoint("TOPLEFT", 14, y)
-    Tip(window.save, L["Allgemeine Vorlage"], L["Speichert alle Einstellungen dieses Chars, wie sie gerade sind: die allgemeine Vorlage und die Vorlage seiner Klasse (wenn dieser Char sie stellt). Accountweite Einstellungen bleiben unberührt – die übernimmst du über die Knöpfe unten rechts."])
+    Tip(
+        window.save,
+        L["Allgemeine Vorlage"],
+        L["Speichert alle Einstellungen dieses Chars, wie sie gerade sind: die allgemeine Vorlage und die Vorlage seiner Klasse (wenn dieser Char sie stellt). Accountweite Einstellungen bleiben unberührt – die übernimmst du über die Knöpfe unten rechts."]
+    )
     y = y - 28
     window.saveClass = MakeButton(window, L["Als Klassen-Vorlage speichern"], LEFT_W - 20, function()
         CS.SaveTemplate("class")
@@ -438,33 +485,57 @@ function UI.Build()
     window.saveClass:SetPoint("TOPLEFT", 14, y)
     Tip(window.saveClass, L["Klassen-Vorlage"], function()
         local _, classLocal = CS.PlayerClass()
-        return L["Speichert Makros und Aktionsleisten dieses Chars als Vorlage für alle Chars der Klasse %s."]:format(CS.ClassText((CS.PlayerClass()), classLocal))
+        return L["Speichert Makros und Aktionsleisten dieses Chars als Vorlage für alle Chars der Klasse %s."]:format(
+            CS.ClassText((CS.PlayerClass()), classLocal)
+        )
     end)
     y = y - 32
 
-    window.master = MakeCheck(window, L["Allgemeiner Vorlage-Char"],
-        L["Dieser Char stellt die allgemeine Vorlage. Mit „Vorlage automatisch aktualisieren“ wird sie automatisch gespeichert, sonst per Knopf oder einzeln mit „In Vorlage“."])
+    window.master = MakeCheck(
+        window,
+        L["Allgemeiner Vorlage-Char"],
+        L["Dieser Char stellt die allgemeine Vorlage. Mit „Vorlage automatisch aktualisieren“ wird sie automatisch gespeichert, sonst per Knopf oder einzeln mit „In Vorlage“."]
+    )
     window.master:SetPoint("TOPLEFT", 12, y)
-    window.master:SetScript("OnClick", function(self) CS.SetMaster("general", self:GetChecked()); UI.Refresh() end)
+    window.master:SetScript("OnClick", function(self)
+        CS.SetMaster("general", self:GetChecked())
+        UI.Refresh()
+    end)
     y = y - 24
-    window.classMaster = MakeCheck(window, L["Vorlage-Char seiner Klasse"],
-        L["Dieser Char stellt Makros und Aktionsleisten für seine Klasse. Mit „Vorlage automatisch aktualisieren“ wird diese Vorlage automatisch gespeichert."])
+    window.classMaster = MakeCheck(
+        window,
+        L["Vorlage-Char seiner Klasse"],
+        L["Dieser Char stellt Makros und Aktionsleisten für seine Klasse. Mit „Vorlage automatisch aktualisieren“ wird diese Vorlage automatisch gespeichert."]
+    )
     window.classMaster:SetPoint("TOPLEFT", 12, y)
-    window.classMaster:SetScript("OnClick", function(self) CS.SetMaster("class", self:GetChecked()); UI.Refresh() end)
+    window.classMaster:SetScript("OnClick", function(self)
+        CS.SetMaster("class", self:GetChecked())
+        UI.Refresh()
+    end)
     y = y - 24
-    window.auto = MakeCheck(window, L["Ohne Nachfrage übernehmen"],
-        L["Neue Vorlagen werden beim Einloggen sofort übernommen, ohne dass sich dieses Fenster zum Prüfen öffnet."])
+    window.auto = MakeCheck(
+        window,
+        L["Ohne Nachfrage übernehmen"],
+        L["Neue Vorlagen werden beim Einloggen sofort übernommen, ohne dass sich dieses Fenster zum Prüfen öffnet."]
+    )
     window.auto:SetPoint("TOPLEFT", 12, y)
     window.auto:SetScript("OnClick", function(self) CS.db.autoApply = self:GetChecked() and true or false end)
     y = y - 24
-    window.autoUpdate = MakeCheck(window, L["Vorlage automatisch aktualisieren"],
-        L["Vorlage-Chars speichern ihre Vorlage einmal pro Minute und beim Ausloggen, wenn sich etwas geändert hat. Standard: aus."])
+    window.autoUpdate = MakeCheck(
+        window,
+        L["Vorlage automatisch aktualisieren"],
+        L["Vorlage-Chars speichern ihre Vorlage einmal pro Minute und beim Ausloggen, wenn sich etwas geändert hat. Standard: aus."]
+    )
     window.autoUpdate:SetPoint("TOPLEFT", 12, y)
-    window.autoUpdate:SetScript("OnClick", function(self) CS.db.autoUpdate = self:GetChecked() and true or false; UI.Refresh() end)
+    window.autoUpdate:SetScript("OnClick", function(self)
+        CS.db.autoUpdate = self:GetChecked() and true or false
+        UI.Refresh()
+    end)
     y = y - 34
 
     -- oben rechts in der Ecke: Minimap-Icon (Beschriftung links vom Häkchen)
-    window.minimap = MakeCheck(window, L["Minimap-Icon anzeigen"], L["Zeigt das CharSync-Icon an der Minimap. Ein Klick darauf öffnet dieses Fenster."])
+    window.minimap =
+        MakeCheck(window, L["Minimap-Icon anzeigen"], L["Zeigt das CharSync-Icon an der Minimap. Ein Klick darauf öffnet dieses Fenster."])
     window.minimap:SetPoint("TOPRIGHT", -12, -28)
     window.minimap.label:ClearAllPoints()
     window.minimap.label:SetPoint("RIGHT", window.minimap, "LEFT", -2, 0)
@@ -490,8 +561,11 @@ function UI.Build()
         window.modChecks[m] = cb
         y = y - 24
     end
-    window.acctCheck = MakeCheck(window, L["Accountweite Einstellungen"],
-        L["Verfolgt Einstellungen, die für alle Chars gelten (accountweite Addon-Einstellungen, accountweite WoW-Optionen): Bei jedem Einloggen merkt sich CharSync den Stand, danach erscheint hier jede Änderung mit vorherigem Wert – einzeln übernehmen oder zurücksetzen, ausgewählte oder alle. Standard: aus."])
+    window.acctCheck = MakeCheck(
+        window,
+        L["Accountweite Einstellungen"],
+        L["Verfolgt Einstellungen, die für alle Chars gelten (accountweite Addon-Einstellungen, accountweite WoW-Optionen): Bei jedem Einloggen merkt sich CharSync den Stand, danach erscheint hier jede Änderung mit vorherigem Wert – einzeln übernehmen oder zurücksetzen, ausgewählte oder alle. Standard: aus."]
+    )
     window.acctCheck:SetPoint("TOPLEFT", 12, y)
     window.acctCheck:SetScript("OnClick", function(self)
         CS.db.trackAccount = self:GetChecked() and true or false
@@ -499,8 +573,11 @@ function UI.Build()
         UI.Refresh()
     end)
     y = y - 24
-    window.exclCheck = MakeCheck(window, L["Abgewählte Einstellungen"],
-        L["Zeigt am Ende der Liste die Einstellungen, die du abgewählt hast (nie synchronisieren, nie verfolgen). Ein Haken dort holt sie zurück."])
+    window.exclCheck = MakeCheck(
+        window,
+        L["Abgewählte Einstellungen"],
+        L["Zeigt am Ende der Liste die Einstellungen, die du abgewählt hast (nie synchronisieren, nie verfolgen). Ein Haken dort holt sie zurück."]
+    )
     window.exclCheck:SetPoint("TOPLEFT", 12, y)
     window.exclCheck:SetScript("OnClick", function(self)
         CS.db.showExcluded = self:GetChecked() and true or false
@@ -536,13 +613,17 @@ function UI.Build()
 
     -- „Alle anhaken“ wirkt accountweit: alle Bereiche an, alle Abwahlen zurück – auch die von anderen Chars
     window.all = MakeButton(window, L["Alle anhaken"], 110, function()
-        for _, it in ipairs(UI.resettable or {}) do UI.resetSel[it.key] = true end
+        for _, it in ipairs(UI.resettable or {}) do
+            UI.resetSel[it.key] = true
+        end
         UI.Refresh()
     end)
     window.all:SetPoint("BOTTOMLEFT", 14, 12) -- links unter den Bereichen: kann nie mit den Knöpfen rechts überlappen
     Tip(window.all, L["Alle anhaken"], L["Hakt alles in der Liste an. Abgewählte Einstellungen bleiben abgewählt."])
     window.none = MakeButton(window, L["Keine"], 80, function()
-        for _, it in ipairs(CS.ComputeDiff()) do if not CS.IsOwn(it) and CS.db.modules[it.module] then CS.SetChecked(it, false) end end
+        for _, it in ipairs(CS.ComputeDiff()) do
+            if not CS.IsOwn(it) and CS.db.modules[it.module] then CS.SetChecked(it, false) end
+        end
         wipe(UI.resetSel)
         UI.Refresh()
     end)
@@ -555,12 +636,18 @@ function UI.Build()
         reviewMode = false
         -- angehakte Änderungen behalten (accountweit -> neuer Stand, Vorlage-Char -> in die Vorlage) …
         local keep = {}
-        for _, it in ipairs(UI.resettable or {}) do if UI.resetSel[it.key] then keep[#keep + 1] = it end end
+        for _, it in ipairs(UI.resettable or {}) do
+            if UI.resetSel[it.key] then keep[#keep + 1] = it end
+        end
         if #keep > 0 then UI.AcceptBatch(keep) end
         -- … und angehakte Abweichungen anderer Chars aus der Vorlage übernehmen
         if #CS.SelectedDiff() > 0 then CS.ApplyNow() end
     end)
-    Tip(window.apply, L["Angehakte übernehmen"], L["Übernimmt alles Angehakte: Abweichungen zur Vorlage werden übernommen, accountweite Einstellungen werden der neue Stand, Änderungen seit der Vorlage gehen in die Vorlage."])
+    Tip(
+        window.apply,
+        L["Angehakte übernehmen"],
+        L["Übernimmt alles Angehakte: Abweichungen zur Vorlage werden übernommen, accountweite Einstellungen werden der neue Stand, Änderungen seit der Vorlage gehen in die Vorlage."]
+    )
     -- Position folgt unten (rechte Spalte „Alle …“, links daneben „Angehakte / Ausgewählte …“)
     window.applyAll = MakeButton(window, L["Alle übernehmen"], 150, function()
         reviewMode = false
@@ -569,13 +656,23 @@ function UI.Build()
     end)
     window.applyAll:SetPoint("BOTTOMRIGHT", -28, 12)
     window.apply:SetPoint("RIGHT", window.applyAll, "LEFT", -6, 0)
-    Tip(window.applyAll, L["Alle übernehmen"], L["Übernimmt alles in der Liste: Abweichungen zur Vorlage (außer nie zu synchronisierenden), accountweite Einstellungen als neuen Stand, Änderungen seit der Vorlage in die Vorlage."])
+    Tip(
+        window.applyAll,
+        L["Alle übernehmen"],
+        L["Übernimmt alles in der Liste: Abweichungen zur Vorlage (außer nie zu synchronisierenden), accountweite Einstellungen als neuen Stand, Änderungen seit der Vorlage in die Vorlage."]
+    )
     window.resetAll = MakeButton(window, L["Alle zurücksetzen"], 150, function() UI.ResetBatch(UI.resettable or {}) end)
     -- Spalten: „Alle …“ über „Alle …“, „Ausgewählte …“ über „Angehakte …“ (gleich breit)
-    Tip(window.resetAll, L["Alle zurücksetzen"], L["Setzt alle zurücksetzbaren Änderungen in der Liste zurück: Änderungen seit der Vorlage, die letzte Übernahme und accountweite Einstellungen."])
+    Tip(
+        window.resetAll,
+        L["Alle zurücksetzen"],
+        L["Setzt alle zurücksetzbaren Änderungen in der Liste zurück: Änderungen seit der Vorlage, die letzte Übernahme und accountweite Einstellungen."]
+    )
     window.resetSel = MakeButton(window, L["Ausgewählte zurücksetzen"], 190, function()
         local list = {}
-        for _, it in ipairs(UI.resettable or {}) do if UI.resetSel[it.key] then list[#list + 1] = it end end
+        for _, it in ipairs(UI.resettable or {}) do
+            if UI.resetSel[it.key] then list[#list + 1] = it end
+        end
         UI.ResetBatch(list)
     end)
     window.resetSel:SetPoint("BOTTOMRIGHT", window.apply, "TOPRIGHT", 0, 4)
@@ -595,7 +692,10 @@ function UI.Build()
     window.skip:SetPoint("LEFT", window.later, "RIGHT", 6, 0)
     Tip(window.skip, L["Diesmal nichts"], L["Übernimmt nichts und fragt erst wieder, wenn eine neuere Vorlage gespeichert wird."])
 
-    window:SetScript("OnShow", function() window:Raise(); UI.Refresh() end)
+    window:SetScript("OnShow", function()
+        window:Raise()
+        UI.Refresh()
+    end)
     window:SetScript("OnHide", function() reviewMode = false end)
 end
 
@@ -612,9 +712,16 @@ function UI.Refresh()
             local tpl = CS.Template(scope)
             names[#names + 1] = CS.ClassText(tpl.class, tpl.sourceName or "?", "|cff33ccff")
         end
-        window.banner:SetText("|cff33ccff" .. L["Neue Vorlage von %s – prüfe, was übernommen werden soll."]:format(table.concat(names, ", ")) .. "|r")
+        window.banner:SetText(
+            "|cff33ccff" .. L["Neue Vorlage von %s – prüfe, was übernommen werden soll."]:format(table.concat(names, ", ")) .. "|r"
+        )
     else
-        window.banner:SetText(L["Einstellungen dieses Chars (%s, %s)"]:format(CS.ClassText(class, UnitName("player") or "?", "|cffffd100"), CS.ClassText(class, classLocal, "|cffffd100")))
+        window.banner:SetText(
+            L["Einstellungen dieses Chars (%s, %s)"]:format(
+                CS.ClassText(class, UnitName("player") or "?", "|cffffd100"),
+                CS.ClassText(class, classLocal, "|cffffd100")
+            )
+        )
     end
     window.info1:SetText(TemplateLine("general"))
     window.info2:SetText(TemplateLine("class"))
@@ -625,13 +732,17 @@ function UI.Refresh()
     window.autoUpdate:SetChecked(db.autoUpdate)
     window.auto:SetChecked(db.autoApply)
     window.minimap:SetChecked(not (db.minimap and db.minimap.hide))
-    for m, cb in pairs(window.modChecks) do cb:SetChecked(db.modules[m]) end
+    for m, cb in pairs(window.modChecks) do
+        cb:SetChecked(db.modules[m])
+    end
     window.later:SetShown(reviewMode)
     window.skip:SetShown(reviewMode)
 
     -- links ausgeschaltete Bereiche: rechts versteckt und von allen Sammel-Knöpfen ausgenommen
     local items = {}
-    for _, it in ipairs(CS.ComputeDiff()) do if db.modules[it.module] then items[#items + 1] = it end end
+    for _, it in ipairs(CS.ComputeDiff()) do
+        if db.modules[it.module] then items[#items + 1] = it end
+    end
     local byModule = {}
     for _, it in ipairs(items) do
         byModule[it.module] = byModule[it.module] or {}
@@ -662,27 +773,51 @@ function UI.Refresh()
         end
     end
     local undoItems = {}
-    for _, it in ipairs(CS.UndoDiff()) do if not it.module or db.modules[it.module] then undoItems[#undoItems + 1] = it end end
+    for _, it in ipairs(CS.UndoDiff()) do
+        if not it.module or db.modules[it.module] then undoItems[#undoItems + 1] = it end
+    end
     -- alles, was sich zurücksetzen lässt, in Anzeige-Reihenfolge
     local resettable = {}
-    for _, it in ipairs(undoItems) do resettable[#resettable + 1] = it end
+    for _, it in ipairs(undoItems) do
+        resettable[#resettable + 1] = it
+    end
     for _, m in ipairs(CS.MODULE_ORDER) do
         for _, it in ipairs(byModule[m] or {}) do
             if not it.isError and CS.IsOwn(it) and not it.blocked then resettable[#resettable + 1] = it end
         end
     end
-    for _, it in ipairs(acctItems) do resettable[#resettable + 1] = it end
+    for _, it in ipairs(acctItems) do
+        resettable[#resettable + 1] = it
+    end
     UI.resettable = resettable
     local valid, nsel = {}, 0
-    for _, it in ipairs(resettable) do valid[it.key] = true end
-    for k in pairs(UI.resetSel) do if not valid[k] then UI.resetSel[k] = nil else nsel = nsel + 1 end end
+    for _, it in ipairs(resettable) do
+        valid[it.key] = true
+    end
+    for k in pairs(UI.resetSel) do
+        if not valid[k] then
+            UI.resetSel[k] = nil
+        else
+            nsel = nsel + 1
+        end
+    end
 
     for _, r in ipairs(rows) do
         r.groupItems = nil
         r.SetIndent(0)
-        r.header:ClearAllPoints(); r.header:SetPoint("BOTTOMLEFT", 4, 4); r.header:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+        r.header:ClearAllPoints()
+        r.header:SetPoint("BOTTOMLEFT", 4, 4)
+        r.header:SetPoint("RIGHT", r, "RIGHT", -4, 0)
     end
-    for _, r in ipairs(rows) do r:Hide(); r.item = nil; r.collapseKey = nil; r.hbtn2:Hide(); r.hbtn3:Hide(); r.sel1:Hide(); r.sel2:Hide() end
+    for _, r in ipairs(rows) do
+        r:Hide()
+        r.item = nil
+        r.collapseKey = nil
+        r.hbtn2:Hide()
+        r.hbtn3:Hide()
+        r.sel1:Hide()
+        r.sel2:Hide()
+    end
     local width = math.max(200, (window.scroll:GetWidth() or 400) - 4)
     content:SetWidth(width)
     local y, idx, selected, own = 0, 0, 0, 0
@@ -694,11 +829,23 @@ function UI.Refresh()
         h:SetSize(width, HEAD_H)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", 0, -y)
-        h.check:Hide(); h.label:Hide(); h.value:Hide(); h.desc:Hide(); h.info:Hide(); h.bg:Hide(); h.btn1:Hide(); h.btn2:Hide()
+        h.check:Hide()
+        h.label:Hide()
+        h.value:Hide()
+        h.desc:Hide()
+        h.info:Hide()
+        h.bg:Hide()
+        h.btn1:Hide()
+        h.btn2:Hide()
         h.header:Show()
         HeaderCheck(h, undoItems)
         h.collapseKey = "undo"
-        h.header:SetText(Mark("undo") .. "|cff33ccff" .. L["Letzte Übernahme vom %s"]:format(date(L["%d.%m.%Y um %H:%M"], CS.cdb.undo.time or 0)) .. "|r")
+        h.header:SetText(
+            Mark("undo")
+                .. "|cff33ccff"
+                .. L["Letzte Übernahme vom %s"]:format(date(L["%d.%m.%Y um %H:%M"], CS.cdb.undo.time or 0))
+                .. "|r"
+        )
         h.hbtn:SetText(L["Alles rückgängig"])
         h.hbtn:SetScript("OnClick", function() CS.UndoAll() end)
         Tip(h.hbtn, L["Alles rückgängig"], L["Macht alle Änderungen der letzten Übernahme rückgängig, die noch bestehen."])
@@ -713,12 +860,24 @@ function UI.Refresh()
             row:SetPoint("TOPLEFT", 0, -y)
             row.item = it
             row.SetIndent(16)
-            row.header:Hide(); row.hbtn:Hide()
-            row.check:Show(); row.check:SetEnabled(true); row.check:SetChecked(UI.resetSel[it.key] == true)
-            row.label:Show(); row.value:Show(); row.desc:Show(); row.info:Show(); row.bg:Show()
+            row.header:Hide()
+            row.hbtn:Hide()
+            row.check:Show()
+            row.check:SetEnabled(true)
+            row.check:SetChecked(UI.resetSel[it.key] == true)
+            row.label:Show()
+            row.value:Show()
+            row.desc:Show()
+            row.info:Show()
+            row.bg:Show()
             row.label:SetText(it.label)
             row.label:SetTextColor(1, 1, 1)
-            row.value:SetText(L["|cffffd100Vor der Übernahme:|r |cff90ff90%s|r   »   |cffffd100Jetzt:|r |cffff9090%s|r"]:format(tostring(it.new or ""), tostring(it.cur or "")))
+            row.value:SetText(
+                L["|cffffd100Vor der Übernahme:|r |cff90ff90%s|r   »   |cffffd100Jetzt:|r |cffff9090%s|r"]:format(
+                    tostring(it.new or ""),
+                    tostring(it.cur or "")
+                )
+            )
             row.desc:SetText(L["Macht nur diese Änderung der letzten Übernahme rückgängig."])
             row.btn1:Hide()
             row.btn2:SetText(L["Rückgängig"])
@@ -739,7 +898,15 @@ function UI.Refresh()
             r:SetSize(width, HEAD_H)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", 0, -y)
-            r.check:Hide(); r.label:Hide(); r.value:Hide(); r.desc:Hide(); r.info:Hide(); r.bg:Hide(); r.btn1:Hide(); r.btn2:Hide(); r.hbtn:Hide()
+            r.check:Hide()
+            r.label:Hide()
+            r.value:Hide()
+            r.desc:Hide()
+            r.info:Hide()
+            r.bg:Hide()
+            r.btn1:Hide()
+            r.btn2:Hide()
+            r.hbtn:Hide()
             r.header:Show()
             HeaderCheck(r, list)
             local tag = CS.MODULES[m].scope == "class" and ("  |cff999999" .. L["(Klassen-Vorlage)"] .. "|r") or ""
@@ -756,9 +923,16 @@ function UI.Refresh()
                 row:SetPoint("TOPLEFT", 0, -y)
                 row.item = it
                 row.SetIndent(16)
-                row.header:Hide(); row.hbtn:Hide()
-                row.check:Show(); row.label:Show(); row.value:Show(); row.desc:Show(); row.info:Show(); row.bg:Show()
-                row.btn1:Hide(); row.btn2:Hide()
+                row.header:Hide()
+                row.hbtn:Hide()
+                row.check:Show()
+                row.label:Show()
+                row.value:Show()
+                row.desc:Show()
+                row.info:Show()
+                row.bg:Show()
+                row.btn1:Hide()
+                row.btn2:Hide()
                 if it.isError then
                     -- Fehler des Bereichs: Meldung zeigen, keine Knöpfe
                     row.check:Hide()
@@ -770,10 +944,16 @@ function UI.Refresh()
                 elseif CS.IsOwn(it) then
                     -- Vorlage-Char: Änderung seit dem Speichern, kein Haken, dafür je Änderung „In Vorlage“ / „Zurücksetzen“
                     own = own + 1
-                    row.check:Show(); row.check:SetEnabled(not it.blocked); row.check:SetChecked(UI.resetSel[it.key] == true)
+                    row.check:Show()
+                    row.check:SetEnabled(not it.blocked)
+                    row.check:SetChecked(UI.resetSel[it.key] == true)
                     row.btn1:SetText(L["In Vorlage"])
                     row.btn1:SetScript("OnClick", function() CS.PushItem(it) end)
-                    Tip(row.btn1, L["In Vorlage"], L["Übernimmt nur diese Änderung in die Vorlage. Die anderen Chars bekommen sie beim nächsten Login angezeigt."])
+                    Tip(
+                        row.btn1,
+                        L["In Vorlage"],
+                        L["Übernimmt nur diese Änderung in die Vorlage. Die anderen Chars bekommen sie beim nächsten Login angezeigt."]
+                    )
                     row.btn1:SetEnabled(it.toTemplate ~= nil)
                     row.btn1:Show()
                     row.btn2:SetText(L["Zurücksetzen"])
@@ -783,8 +963,16 @@ function UI.Refresh()
                     row.btn2:Show()
                     row.label:SetText(it.label)
                     row.label:SetTextColor(1, 1, 1)
-                    row.value:SetText(L["|cffffd100In der Vorlage:|r %s   »   |cffffd100Jetzt:|r %s"]:format(tostring(it.tplText or it.new or ""), tostring(it.curText or it.cur or "")))
-                    row.desc:SetText(it.noResetText or L["Seit dem Speichern der Vorlage geändert. Mit „Vorlage aktualisieren“ geht diese Änderung an die anderen Chars."])
+                    row.value:SetText(
+                        L["|cffffd100In der Vorlage:|r %s   »   |cffffd100Jetzt:|r %s"]:format(
+                            tostring(it.tplText or it.new or ""),
+                            tostring(it.curText or it.cur or "")
+                        )
+                    )
+                    row.desc:SetText(
+                        it.noResetText
+                            or L["Seit dem Speichern der Vorlage geändert. Mit „Vorlage aktualisieren“ geht diese Änderung an die anderen Chars."]
+                    )
                     row.SetRightInset(234)
                 else
                     row.SetRightInset(24)
@@ -795,7 +983,12 @@ function UI.Refresh()
                     row.label:SetText(it.label)
                     local c = sel and 1 or 0.55
                     row.label:SetTextColor(c, c, c)
-                    row.value:SetText(L["|cffffd100Vorlage:|r |cff90ff90%s|r   »   |cffffd100Dieser Char:|r |cffff9090%s|r"]:format(tostring(it.new or ""), tostring(it.cur or "")))
+                    row.value:SetText(
+                        L["|cffffd100Vorlage:|r |cff90ff90%s|r   »   |cffffd100Dieser Char:|r |cffff9090%s|r"]:format(
+                            tostring(it.new or ""),
+                            tostring(it.cur or "")
+                        )
+                    )
                     if it.blocked then
                         row.desc:SetText("|cffff6060" .. L["Nicht möglich: %s"]:format(it.blocked) .. "|r")
                     elseif it.effect and it.effect ~= "" then
@@ -819,11 +1012,25 @@ function UI.Refresh()
         h:SetSize(width, HEAD_H + 4)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", 0, -y)
-        h.check:Hide(); h.label:Hide(); h.value:Hide(); h.desc:Hide(); h.info:Hide(); h.bg:Hide(); h.btn1:Hide(); h.btn2:Hide(); h.hbtn:Hide()
+        h.check:Hide()
+        h.label:Hide()
+        h.value:Hide()
+        h.desc:Hide()
+        h.info:Hide()
+        h.bg:Hide()
+        h.btn1:Hide()
+        h.btn2:Hide()
+        h.hbtn:Hide()
         h.header:Show()
         HeaderCheck(h, acctItems)
         h.collapseKey = "acct"
-        h.header:SetText(Mark("acct") .. L["Accountweite Einstellungen"] .. "  |cff999999" .. L["(seit dem Einloggen um %s)"]:format(date(L["%d.%m.%Y um %H:%M"], base and base.time or 0)) .. "|r")
+        h.header:SetText(
+            Mark("acct")
+                .. L["Accountweite Einstellungen"]
+                .. "  |cff999999"
+                .. L["(seit dem Einloggen um %s)"]:format(date(L["%d.%m.%Y um %H:%M"], base and base.time or 0))
+                .. "|r"
+        )
         h:Show()
         y = y + HEAD_H + 4
         if #acctItems == 0 and not Collapsed("acct") then
@@ -833,7 +1040,15 @@ function UI.Refresh()
             r:SetSize(width, HEAD_H)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", 0, -y)
-            r.check:Hide(); r.label:Hide(); r.value:Hide(); r.desc:Hide(); r.info:Hide(); r.bg:Hide(); r.btn1:Hide(); r.btn2:Hide(); r.hbtn:Hide()
+            r.check:Hide()
+            r.label:Hide()
+            r.value:Hide()
+            r.desc:Hide()
+            r.info:Hide()
+            r.bg:Hide()
+            r.btn1:Hide()
+            r.btn2:Hide()
+            r.hbtn:Hide()
             r.header:Show()
             r.header:SetText("|cff999999" .. (loading and L["Wird gelesen …"] or L["Keine Änderungen seit dem Einloggen."]) .. "|r")
             r:Show()
@@ -841,61 +1056,86 @@ function UI.Refresh()
         end
         local group
         for _, it in ipairs(Collapsed("acct") and {} or acctItems) do
-          if it.group ~= group or not Collapsed("grp:" .. tostring(it.group)) then
-            if it.group ~= group then
-                group = it.group
-                idx = idx + 1
-                local g = GetRow(idx)
-                g:SetSize(width, HEAD_H)
-                g:ClearAllPoints()
-                g:SetPoint("TOPLEFT", 0, -y)
-                g.check:Hide(); g.label:Hide(); g.value:Hide(); g.desc:Hide(); g.info:Hide(); g.bg:Hide(); g.btn1:Hide(); g.btn2:Hide(); g.hbtn:Hide()
-                g.header:Show()
-                local inGroup = {}
-                for _, x in ipairs(acctItems) do if x.group == group then inGroup[#inGroup + 1] = x end end
-                HeaderCheck(g, inGroup, 16)
-                g.collapseKey = "grp:" .. tostring(group)
-                g.header:SetText(Mark(g.collapseKey) .. "|cff88bbff" .. group .. "|r")
-                g:Show()
-                y = y + HEAD_H
+            if it.group ~= group or not Collapsed("grp:" .. tostring(it.group)) then
+                if it.group ~= group then
+                    group = it.group
+                    idx = idx + 1
+                    local g = GetRow(idx)
+                    g:SetSize(width, HEAD_H)
+                    g:ClearAllPoints()
+                    g:SetPoint("TOPLEFT", 0, -y)
+                    g.check:Hide()
+                    g.label:Hide()
+                    g.value:Hide()
+                    g.desc:Hide()
+                    g.info:Hide()
+                    g.bg:Hide()
+                    g.btn1:Hide()
+                    g.btn2:Hide()
+                    g.hbtn:Hide()
+                    g.header:Show()
+                    local inGroup = {}
+                    for _, x in ipairs(acctItems) do
+                        if x.group == group then inGroup[#inGroup + 1] = x end
+                    end
+                    HeaderCheck(g, inGroup, 16)
+                    g.collapseKey = "grp:" .. tostring(group)
+                    g.header:SetText(Mark(g.collapseKey) .. "|cff88bbff" .. group .. "|r")
+                    g:Show()
+                    y = y + HEAD_H
+                end
+                if not Collapsed("grp:" .. tostring(it.group)) then
+                    idx = idx + 1
+                    local row = GetRow(idx)
+                    row:SetSize(width, ROW_H - 2)
+                    row:ClearAllPoints()
+                    row:SetPoint("TOPLEFT", 0, -y)
+                    row.item = it
+                    row.SetIndent(32) -- unter der Addon-Gruppe eingerückt (eine Stufe tiefer als deren Haken)
+                    row.header:Hide()
+                    row.hbtn:Hide()
+                    row.check:Show()
+                    row.check:SetEnabled(true)
+                    row.check:SetChecked(UI.resetSel[it.key] == true)
+                    row.label:Show()
+                    row.value:Show()
+                    row.desc:Show()
+                    row.info:Show()
+                    row.bg:Show()
+                    row.label:SetText(it.label)
+                    row.label:SetTextColor(1, 1, 1)
+                    row.value:SetText(
+                        L["|cffffd100Vorher:|r |cff90ff90%s|r   »   |cffffd100Jetzt:|r |cffff9090%s|r"]:format(it.old, it.cur)
+                    )
+                    row.desc:SetText(L["Gilt für alle Chars. Rechtsklick: nie verfolgen."])
+                    row.btn1:SetText(L["Übernehmen"])
+                    row.btn1:SetScript("OnClick", function()
+                        CS.Account.Accept(it)
+                        UI.Refresh()
+                    end)
+                    Tip(row.btn1, L["Übernehmen"], L["Merkt sich den neuen Wert als Stand; die Zeile verschwindet."])
+                    row.btn1:SetEnabled(true)
+                    row.btn1:Show()
+                    row.btn2:SetText(L["Zurücksetzen"])
+                    row.btn2:SetScript("OnClick", function()
+                        CS.Account.Reset(it)
+                        UI.Refresh()
+                    end)
+                    Tip(row.btn2, L["Zurücksetzen"], L["Stellt den vorherigen Wert wieder her."])
+                    row.btn2:SetEnabled(true)
+                    row.btn2:Show()
+                    row.SetRightInset(234)
+                    row:Show()
+                    y = y + ROW_H
+                end
             end
-          if not Collapsed("grp:" .. tostring(it.group)) then
-            idx = idx + 1
-            local row = GetRow(idx)
-            row:SetSize(width, ROW_H - 2)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -y)
-            row.item = it
-            row.SetIndent(32) -- unter der Addon-Gruppe eingerückt (eine Stufe tiefer als deren Haken)
-            row.header:Hide(); row.hbtn:Hide()
-            row.check:Show()
-            row.check:SetEnabled(true)
-            row.check:SetChecked(UI.resetSel[it.key] == true)
-            row.label:Show(); row.value:Show(); row.desc:Show(); row.info:Show(); row.bg:Show()
-            row.label:SetText(it.label)
-            row.label:SetTextColor(1, 1, 1)
-            row.value:SetText(L["|cffffd100Vorher:|r |cff90ff90%s|r   »   |cffffd100Jetzt:|r |cffff9090%s|r"]:format(it.old, it.cur))
-            row.desc:SetText(L["Gilt für alle Chars. Rechtsklick: nie verfolgen."])
-            row.btn1:SetText(L["Übernehmen"])
-            row.btn1:SetScript("OnClick", function() CS.Account.Accept(it); UI.Refresh() end)
-            Tip(row.btn1, L["Übernehmen"], L["Merkt sich den neuen Wert als Stand; die Zeile verschwindet."])
-            row.btn1:SetEnabled(true)
-            row.btn1:Show()
-            row.btn2:SetText(L["Zurücksetzen"])
-            row.btn2:SetScript("OnClick", function() CS.Account.Reset(it); UI.Refresh() end)
-            Tip(row.btn2, L["Zurücksetzen"], L["Stellt den vorherigen Wert wieder her."])
-            row.btn2:SetEnabled(true)
-            row.btn2:Show()
-            row.SetRightInset(234)
-            row:Show()
-            y = y + ROW_H
-          end
-          end
         end
     end
     -- Abgewählt: alles, was nie synchronisiert/verfolgt wird und gerade nicht oben in der Liste steht – Haken holt es zurück
     local shown = {}
-    for _, it in ipairs(items) do shown[it.key] = true end
+    for _, it in ipairs(items) do
+        shown[it.key] = true
+    end
     local exclItems = {}
     for key in pairs(db.excluded) do
         if not shown[key] then
@@ -918,7 +1158,15 @@ function UI.Refresh()
         h:SetSize(width, HEAD_H + 4)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", 0, -y)
-        h.check:Hide(); h.label:Hide(); h.value:Hide(); h.desc:Hide(); h.info:Hide(); h.bg:Hide(); h.btn1:Hide(); h.btn2:Hide(); h.hbtn:Hide()
+        h.check:Hide()
+        h.label:Hide()
+        h.value:Hide()
+        h.desc:Hide()
+        h.info:Hide()
+        h.bg:Hide()
+        h.btn1:Hide()
+        h.btn2:Hide()
+        h.hbtn:Hide()
         h.header:Show()
         HeaderCheck(h, exclItems)
         h.collapseKey = "excl"
@@ -933,9 +1181,18 @@ function UI.Refresh()
             row:SetPoint("TOPLEFT", 0, -y)
             row.item = it
             row.SetIndent(16)
-            row.header:Hide(); row.hbtn:Hide(); row.btn1:Hide(); row.btn2:Hide(); row.value:Hide(); row.desc:Hide(); row.info:Hide()
-            row.check:Show(); row.check:SetEnabled(true); row.check:SetChecked(false)
-            row.label:Show(); row.bg:Show()
+            row.header:Hide()
+            row.hbtn:Hide()
+            row.btn1:Hide()
+            row.btn2:Hide()
+            row.value:Hide()
+            row.desc:Hide()
+            row.info:Hide()
+            row.check:Show()
+            row.check:SetEnabled(true)
+            row.check:SetChecked(false)
+            row.label:Show()
+            row.bg:Show()
             row.label:SetText(it.label)
             row.label:SetTextColor(0.6, 0.6, 0.6)
             row.SetRightInset(24)
@@ -949,13 +1206,18 @@ function UI.Refresh()
     own, selected = 0, 0
     for _, it in ipairs(items) do
         if not it.isError then
-            if CS.IsOwn(it) then own = own + 1
-            elseif db.modules[it.module] and CS.IsChecked(it) then selected = selected + 1 end
+            if CS.IsOwn(it) then
+                own = own + 1
+            elseif db.modules[it.module] and CS.IsChecked(it) then
+                selected = selected + 1
+            end
         end
     end
 
     if not CS.Template("general") and not CS.Template("class") then
-        window.empty:SetText(L["Noch keine Vorlage gespeichert. Log dich mit dem Char ein, dessen Einstellungen für alle gelten sollen, und klick links auf „Als allgemeine Vorlage speichern“. Für Makros und Aktionsleisten speicherst du je Klasse eine Klassen-Vorlage."])
+        window.empty:SetText(
+            L["Noch keine Vorlage gespeichert. Log dich mit dem Char ein, dessen Einstellungen für alle gelten sollen, und klick links auf „Als allgemeine Vorlage speichern“. Für Makros und Aktionsleisten speicherst du je Klasse eine Klassen-Vorlage."]
+        )
     elseif #items == 0 and not db.trackAccount then
         window.empty:SetText(L["Keine Abweichungen – dieser Char entspricht den Vorlagen."])
     else
@@ -976,19 +1238,22 @@ function UI.Refresh()
     window.apply:SetEnabled(selected > 0 or nsel > 0)
 
     local excluded = 0
-    for _ in pairs(db.excluded) do excluded = excluded + 1 end
+    for _ in pairs(db.excluded) do
+        excluded = excluded + 1
+    end
     window.all:SetEnabled(nsel < #resettable)
     window.none:SetEnabled(others > 0 or nsel > 0)
     window.excludedCount:SetText(excluded > 0 and L["%d Einstellung(en) abgewählt"]:format(excluded) or "")
 end
-
 
 -- mehrere Änderungen auf einmal behalten: accountweit -> neuer Stand, Vorlage-Char -> in die Vorlage
 function UI.AcceptBatch(list, all)
     local n = 0
     if all and CS.cdb.undo then CS.cdb.undo = nil end
     for _, it in ipairs(list or {}) do
-        if it.acct then CS.Account.Accept(it); n = n + 1
+        if it.acct then
+            CS.Account.Accept(it)
+            n = n + 1
         elseif CS.IsOwn(it) and it.toTemplate then
             local def = CS.MODULES[it.module]
             local tpl = def and CS.Template(def.scope)
@@ -1006,10 +1271,17 @@ end
 
 -- mehrere Änderungen auf einmal zurücksetzen (gemischt: Vorlage-Char, letzte Übernahme, accountweit)
 function UI.ResetBatch(list)
-    if InCombatLockdown() then CS.Print(L["Im Kampf nicht möglich."]) return end
+    if InCombatLockdown() then
+        CS.Print(L["Im Kampf nicht möglich."])
+        return
+    end
     local acct, other = {}, {}
     for _, it in ipairs(list or {}) do
-        if it.acct then acct[#acct + 1] = it else other[#other + 1] = it end
+        if it.acct then
+            acct[#acct + 1] = it
+        else
+            other[#other + 1] = it
+        end
     end
     if #other > 0 then CS.ResetMany(other) end
     if #acct > 0 then CS.Account.ResetItems(acct) end
@@ -1021,7 +1293,9 @@ function UI.Relayout()
     if not window or not content or not window.scroll then return end
     local width = math.max(200, (window.scroll:GetWidth() or 400) - 4)
     content:SetWidth(width)
-    for _, r in ipairs(rows) do if r:IsShown() then r:SetWidth(width) end end
+    for _, r in ipairs(rows) do
+        if r:IsShown() then r:SetWidth(width) end
+    end
 end
 
 function UI.Show()
@@ -1040,7 +1314,11 @@ function UI.ShowReview()
 end
 function UI.Toggle()
     UI.Build()
-    if window:IsShown() then window:Hide() else UI.Show() end
+    if window:IsShown() then
+        window:Hide()
+    else
+        UI.Show()
+    end
 end
 
 -- Eintrag unter Optionen > AddOns
@@ -1054,7 +1332,9 @@ function UI.RegisterSettings()
     d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
     d:SetWidth(560)
     d:SetJustifyH("LEFT")
-    d:SetText(L["Speichert die Einstellungen des aktuellen Chars als Vorlage und überträgt sie auf die anderen Chars, sobald diese sich einloggen. Makros und Aktionsleisten gehen nur an Chars derselben Klasse. Vor dem Übernehmen siehst du für jede Einstellung vorher und nachher und kannst sie einzeln abwählen.\n\nBefehle: /charsync (Fenster), /charsync save (allgemeine Vorlage), /charsync saveclass (Klassen-Vorlage), /charsync apply (übernehmen)"])
+    d:SetText(
+        L["Speichert die Einstellungen des aktuellen Chars als Vorlage und überträgt sie auf die anderen Chars, sobald diese sich einloggen. Makros und Aktionsleisten gehen nur an Chars derselben Klasse. Vor dem Übernehmen siehst du für jede Einstellung vorher und nachher und kannst sie einzeln abwählen.\n\nBefehle: /charsync (Fenster), /charsync save (allgemeine Vorlage), /charsync saveclass (Klassen-Vorlage), /charsync apply (übernehmen)"]
+    )
     local b = MakeButton(panel, L["CharSync-Fenster öffnen"], 220, function()
         if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
         if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
@@ -1131,8 +1411,11 @@ local function OwnMinimapButton()
     Minimap:HookScript("OnSizeChanged", Place)
     function UI.UpdateMinimapButton() button:SetShown(not db.hide) end
     function UI.ResetMinimapButton()
-        db.hide = false; db.minimapPos = 220
-        Place(); button:SetAlpha(1); button:Show()
+        db.hide = false
+        db.minimapPos = 220
+        Place()
+        button:SetAlpha(1)
+        button:Show()
         if window then window.minimap:SetChecked(true) end
         CS.Print(L["Minimap-Icon zurückgesetzt."])
     end
@@ -1147,7 +1430,9 @@ function UI.CreateMinimapButton()
     local DBIcon = LibStub and LibStub("LibDBIcon-1.0", true)
     if LDB and LDB.NewDataObject and DBIcon and DBIcon.Register then
         local obj = LDB:NewDataObject("CharSync", {
-            type = "launcher", icon = ICON, label = "CharSync",
+            type = "launcher",
+            icon = ICON,
+            label = "CharSync",
             OnClick = function() UI.Toggle() end,
             OnTooltipShow = MinimapTooltip,
         })
@@ -1157,7 +1442,11 @@ function UI.CreateMinimapButton()
         local b = Button()
         if b and b.SetUserPlaced then pcall(b.SetUserPlaced, b, false) end
         function UI.UpdateMinimapButton()
-            if CS.db.minimap.hide then DBIcon:Hide("CharSync") else DBIcon:Show("CharSync") end
+            if CS.db.minimap.hide then
+                DBIcon:Hide("CharSync")
+            else
+                DBIcon:Show("CharSync")
+            end
         end
         function UI.ResetMinimapButton()
             CS.db.minimap.hide = false
@@ -1167,7 +1456,8 @@ function UI.CreateMinimapButton()
             local bb = Button()
             if bb then
                 if bb.SetUserPlaced then pcall(bb.SetUserPlaced, bb, false) end
-                bb:SetAlpha(1); bb:Show()
+                bb:SetAlpha(1)
+                bb:Show()
             end
             if window then window.minimap:SetChecked(true) end
             CS.Print(L["Minimap-Icon zurückgesetzt."])

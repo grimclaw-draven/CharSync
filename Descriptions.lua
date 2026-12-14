@@ -21,8 +21,13 @@ end
 
 -- Zusätzliche Aktionsleisten: Bitmaske
 local BAR_BITS = {
-    { 1, "Leiste 2 (unten links)" }, { 2, "Leiste 3 (unten rechts)" }, { 4, "Leiste 4 (rechts)" },
-    { 8, "Leiste 5 (rechts 2)" }, { 16, "Leiste 6" }, { 32, "Leiste 7" }, { 64, "Leiste 8" },
+    { 1, "Leiste 2 (unten links)" },
+    { 2, "Leiste 3 (unten rechts)" },
+    { 4, "Leiste 4 (rechts)" },
+    { 8, "Leiste 5 (rechts 2)" },
+    { 16, "Leiste 6" },
+    { 32, "Leiste 7" },
+    { 64, "Leiste 8" },
 }
 local function Bars(v)
     local n = tonumber(v) or 0
@@ -36,42 +41,90 @@ end
 
 -- Interface-Optionen, die WoW pro Charakter speichert
 CS.CVAR_INFO = {
-    enableMultiActionBars = { name = "Zusätzliche Aktionsleisten", fmt = Bars,
-        desc = "Blendet die zusätzlichen Aktionsleisten ein oder aus (Optionen > Aktionsleisten). Die Belegung der Leisten bleibt, wie sie ist – sie liegt auf dem Server." },
-    nameplateShowSelf = { name = "Persönliche Ressourcenanzeige", fmt = OnOff,
-        desc = "Zeigt unter deinem Charakter eine eigene Leiste mit Gesundheit und Mana/Energie (eigene Namensplakette)." },
-    showQuestLevel = { name = "Questlevel anzeigen", fmt = OnOff,
-        desc = "Zeigt im Questlog und im Questtracker das Level jeder Quest vor dem Namen an." },
-    raidFramesDisplayClassColor = { name = "Raidframes: Klassenfarben", fmt = OnOff,
-        desc = "Färbt die Gesundheitsleisten in Gruppen- und Schlachtzugsfenstern in der Klassenfarbe statt grün." },
-    raidFramesDisplayPowerBars = { name = "Raidframes: Kraftleisten", fmt = OnOff,
-        desc = "Zeigt in Gruppen- und Schlachtzugsfenstern unter der Gesundheit eine Leiste für Mana, Wut oder Energie." },
-    raidFramesDisplayOnlyDispellableDebuffs = { name = "Raidframes: nur entfernbare Schwächungen", fmt = OnOff,
-        desc = "Zeigt in den Raidframes nur Schwächungen, die du selbst entfernen kannst." },
-    raidFramesHealthText = { name = "Raidframes: Gesundheitstext",
-        desc = "Welcher Text in den Raidframes auf der Gesundheitsleiste steht (keiner, Gesundheit, verlorene Gesundheit, Prozent)." },
-    raidOptionDisplayPets = { name = "Raidframes: Begleiter anzeigen", fmt = OnOff,
-        desc = "Zeigt die Begleiter der Gruppenmitglieder als eigene Raidframes." },
-    raidOptionDisplayMainTankAndAssist = { name = "Raidframes: Haupttank und -assistent", fmt = OnOff,
-        desc = "Zeigt Haupttank und Hauptassistent als eigene Raidframes." },
-    useCompactPartyFrames = { name = "Gruppenfenster im Raid-Stil", fmt = OnOff,
-        desc = "Nutzt für die Gruppe dieselben kompakten Fenster wie im Schlachtzug." },
-    mapFade = { name = "Karte beim Laufen ausblenden", fmt = OnOff,
-        desc = "Macht die geöffnete Weltkarte durchsichtig, während du dich bewegst." },
-    miniWorldMap = { name = "Kleine Weltkarte", fmt = OnOff,
-        desc = "Öffnet die Weltkarte als kleines Fenster statt als großes Vollbild." },
-    minimapTrackedInfov4 = { name = "Minimap-Verfolgung",
+    enableMultiActionBars = {
+        name = "Zusätzliche Aktionsleisten",
+        fmt = Bars,
+        desc = "Blendet die zusätzlichen Aktionsleisten ein oder aus (Optionen > Aktionsleisten). Die Belegung der Leisten bleibt, wie sie ist – sie liegt auf dem Server.",
+    },
+    nameplateShowSelf = {
+        name = "Persönliche Ressourcenanzeige",
+        fmt = OnOff,
+        desc = "Zeigt unter deinem Charakter eine eigene Leiste mit Gesundheit und Mana/Energie (eigene Namensplakette).",
+    },
+    showQuestLevel = {
+        name = "Questlevel anzeigen",
+        fmt = OnOff,
+        desc = "Zeigt im Questlog und im Questtracker das Level jeder Quest vor dem Namen an.",
+    },
+    raidFramesDisplayClassColor = {
+        name = "Raidframes: Klassenfarben",
+        fmt = OnOff,
+        desc = "Färbt die Gesundheitsleisten in Gruppen- und Schlachtzugsfenstern in der Klassenfarbe statt grün.",
+    },
+    raidFramesDisplayPowerBars = {
+        name = "Raidframes: Kraftleisten",
+        fmt = OnOff,
+        desc = "Zeigt in Gruppen- und Schlachtzugsfenstern unter der Gesundheit eine Leiste für Mana, Wut oder Energie.",
+    },
+    raidFramesDisplayOnlyDispellableDebuffs = {
+        name = "Raidframes: nur entfernbare Schwächungen",
+        fmt = OnOff,
+        desc = "Zeigt in den Raidframes nur Schwächungen, die du selbst entfernen kannst.",
+    },
+    raidFramesHealthText = {
+        name = "Raidframes: Gesundheitstext",
+        desc = "Welcher Text in den Raidframes auf der Gesundheitsleiste steht (keiner, Gesundheit, verlorene Gesundheit, Prozent).",
+    },
+    raidOptionDisplayPets = {
+        name = "Raidframes: Begleiter anzeigen",
+        fmt = OnOff,
+        desc = "Zeigt die Begleiter der Gruppenmitglieder als eigene Raidframes.",
+    },
+    raidOptionDisplayMainTankAndAssist = {
+        name = "Raidframes: Haupttank und -assistent",
+        fmt = OnOff,
+        desc = "Zeigt Haupttank und Hauptassistent als eigene Raidframes.",
+    },
+    useCompactPartyFrames = {
+        name = "Gruppenfenster im Raid-Stil",
+        fmt = OnOff,
+        desc = "Nutzt für die Gruppe dieselben kompakten Fenster wie im Schlachtzug.",
+    },
+    mapFade = {
+        name = "Karte beim Laufen ausblenden",
+        fmt = OnOff,
+        desc = "Macht die geöffnete Weltkarte durchsichtig, während du dich bewegst.",
+    },
+    miniWorldMap = {
+        name = "Kleine Weltkarte",
+        fmt = OnOff,
+        desc = "Öffnet die Weltkarte als kleines Fenster statt als großes Vollbild.",
+    },
+    minimapTrackedInfov4 = {
+        name = "Minimap-Verfolgung",
         fmt = function(v) return L["Auswahl %s"]:format(tostring(v)) end,
-        desc = "Was die Minimap anzeigt, z. B. Briefkasten, Lehrer, Händler, Gasthäuser (Lupe an der Minimap). Kräuter- und Erzsuche hängen vom Beruf ab und bleiben dabei unverändert." },
-    minimapZoom = { name = "Minimap-Zoom (draußen)", fmt = Number("%d"),
-        desc = "Zoomstufe der Minimap im Freien (0 = ganz herausgezoomt, 5 = ganz hineingezoomt)." },
-    minimapInsideZoom = { name = "Minimap-Zoom (drinnen)", fmt = Number("%d"),
-        desc = "Zoomstufe der Minimap in Gebäuden und Höhlen." },
-    cooldownViewerEnabled = { name = "Abklingzeiten-Manager", fmt = OnOff,
-        desc = "Blendet die Blizzard-Leiste ein, die die Abklingzeiten deiner wichtigsten Fähigkeiten anzeigt." },
-    closedInfoFrames = { name = "Geschlossene Tipps",
+        desc = "Was die Minimap anzeigt, z. B. Briefkasten, Lehrer, Händler, Gasthäuser (Lupe an der Minimap). Kräuter- und Erzsuche hängen vom Beruf ab und bleiben dabei unverändert.",
+    },
+    minimapZoom = {
+        name = "Minimap-Zoom (draußen)",
+        fmt = Number("%d"),
+        desc = "Zoomstufe der Minimap im Freien (0 = ganz herausgezoomt, 5 = ganz hineingezoomt).",
+    },
+    minimapInsideZoom = {
+        name = "Minimap-Zoom (drinnen)",
+        fmt = Number("%d"),
+        desc = "Zoomstufe der Minimap in Gebäuden und Höhlen.",
+    },
+    cooldownViewerEnabled = {
+        name = "Abklingzeiten-Manager",
+        fmt = OnOff,
+        desc = "Blendet die Blizzard-Leiste ein, die die Abklingzeiten deiner wichtigsten Fähigkeiten anzeigt.",
+    },
+    closedInfoFrames = {
+        name = "Geschlossene Tipps",
         fmt = function() return L["Liste"] end,
-        desc = "Merkt sich, welche Hilfe-Tipps und Tutorial-Fenster du schon weggeklickt hast. Übernehmen heißt: diese Tipps tauchen auch bei diesem Char nicht mehr auf." },
+        desc = "Merkt sich, welche Hilfe-Tipps und Tutorial-Fenster du schon weggeklickt hast. Übernehmen heißt: diese Tipps tauchen auch bei diesem Char nicht mehr auf.",
+    },
 }
 
 -- Name einer CVar: eigene Beschreibung, sonst der Name aus den Blizzard-Optionen, sonst die CVar selbst
@@ -138,4 +191,3 @@ function CS.CVarValue(name, v)
     if info and info.fmt then return info.fmt(v) end
     return tostring(v)
 end
-

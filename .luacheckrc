@@ -1,20 +1,17 @@
 -- luacheck-Einstellungen für CharSync (WoW-Addon, Lua 5.1). Aufruf: python -I tools/lint.py
 std = "lua51"
+-- Zeilenlänge prüft StyLua (column_width = 140, bricht Code um); übrig bleiben nur Zeilen aus einem einzigen langen Text
+-- (Übersetzungsschlüssel), die sich nicht umbrechen lassen
 max_line_length = false
 codes = true
--- generierte Datendateien und Entwicklungsordner nicht prüfen
+-- Entwicklungsordner und fremde Bibliotheken nicht prüfen
 exclude_files = {
     ".github/**",
     ".vscode/**",
     "Libs/**",
-    "Translations.lua",
     "dev/**",
     "libs/**",
     "tools/**",
-}
-ignore = {
-    "212/_.*", -- unbenutzte Argumente mit _ am Anfang sind gewollt
-    "211/_.*", -- ebenso unbenutzte Variablen
 }
 -- eigene globale Namen (gespeicherte Variablen, Slash-Befehle); alles andere muss local sein
 globals = {

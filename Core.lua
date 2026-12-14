@@ -11,7 +11,7 @@ _G.CharSync = CS
 CS.MODULES = {}
 CS.MODULE_ORDER = {}
 CS.draggedFrames = {} -- Namen der Fenster, die in dieser Sitzung per Maus gezogen wurden
-CS.dragBefore = {}    -- deren Position vor dem ersten Ziehen
+CS.dragBefore = {} -- deren Position vor dem ersten Ziehen
 CS.minimapFrames = {} -- Elemente an der Minimap (Icons), deren Position CharSync mitführt
 
 -- Durchnummerierte Namen (…Frame10, …Pin12) stammen aus einem Vorrat von Markierungen (Karten-/Minimap-Pins),
@@ -35,15 +35,11 @@ function CS.RegisterModule(key, def)
     CS.MODULE_ORDER[#CS.MODULE_ORDER + 1] = key
 end
 
-function CS.Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffCharSync:|r " .. tostring(msg))
-end
+function CS.Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffCharSync:|r " .. tostring(msg)) end
 
 -- Kennung dieses Chars. Auf manchen Servern liefert UnitName nur den Vornamen – zwei Chars mit gleichem Vornamen wären
 -- dann derselbe Char. Deshalb die eindeutige Char-ID (UnitGUID); nur falls die fehlt, Name-Realm wie früher.
-function CS.LegacyKey()
-    return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
-end
+function CS.LegacyKey() return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?") end
 
 function CS.CharKey()
     local guid = UnitGUID and UnitGUID("player")
@@ -70,8 +66,7 @@ function CS.MigrateKeys()
     if me == legacy or legacy:find("%-$") then return end -- keine ID oder Realm noch unbekannt: später erneut
     local class = CS.PlayerClass()
     local function claim(scope, tpl)
-        if tpl and tpl.source == legacy and (tpl.class == nil or tpl.class == class)
-            and cdb.applied and cdb.applied[scope] == tpl.time then
+        if tpl and tpl.source == legacy and (tpl.class == nil or tpl.class == class) and cdb.applied and cdb.applied[scope] == tpl.time then
             tpl.source = me
             tpl.sourceRealm = tpl.sourceRealm or GetRealmName()
         end
@@ -105,10 +100,14 @@ function CS.Ser(v)
     local t = type(v)
     if t == "table" then
         local keys = {}
-        for k in pairs(v) do keys[#keys + 1] = k end
+        for k in pairs(v) do
+            keys[#keys + 1] = k
+        end
         table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
         local parts = {}
-        for _, k in ipairs(keys) do parts[#parts + 1] = tostring(k) .. "=" .. CS.Ser(v[k]) end
+        for _, k in ipairs(keys) do
+            parts[#parts + 1] = tostring(k) .. "=" .. CS.Ser(v[k])
+        end
         return "{" .. table.concat(parts, ",") .. "}"
     elseif t == "number" then
         return string.format("%.3f", v)
@@ -151,13 +150,15 @@ function CS.IsMaster(scope)
 end
 
 -- Wird diese Vorlage von diesem Char automatisch aktualisiert? (eigene Option, Standard aus)
-function CS.AutoUpdates(scope)
-    return CS.db and CS.db.autoUpdate == true and CS.IsMaster(scope)
-end
+function CS.AutoUpdates(scope) return CS.db and CS.db.autoUpdate == true and CS.IsMaster(scope) end
 
 function CS.SetMaster(scope, on)
     local me = on and CS.CharKey() or nil
-    if scope == "class" then CS.db.classMaster[(CS.PlayerClass())] = me else CS.db.master = me end
+    if scope == "class" then
+        CS.db.classMaster[(CS.PlayerClass())] = me
+    else
+        CS.db.master = me
+    end
 end
 
 -- auto = automatisch (Vorlage-Char): leere Ergebnisse (z. B. Aktionsleisten während des Ausloggens) ersetzen nie
@@ -173,8 +174,11 @@ function CS.SaveTemplate(scope, silent, auto)
             if ok then
                 if auto and def.isEmpty and def.isEmpty(res) then
                     -- leer (z. B. beim Ausloggen): letzter gültiger Stand aus dem Spiel, sonst die bisherige Vorlage
-                    if CS.live[m] ~= nil then res = CS.live[m]
-                    elseif oldData[m] ~= nil and not def.isEmpty(oldData[m]) then res = oldData[m] end
+                    if CS.live[m] ~= nil then
+                        res = CS.live[m]
+                    elseif oldData[m] ~= nil and not def.isEmpty(oldData[m]) then
+                        res = oldData[m]
+                    end
                 end
                 data[m] = res
             elseif auto then
@@ -186,14 +190,35 @@ function CS.SaveTemplate(scope, silent, auto)
     end
     if auto and old and old.source == CS.CharKey() and CS.Ser(old.data) == CS.Ser(data) then return end
     local class, classLocal = CS.PlayerClass()
-    local tpl = { source = CS.CharKey(), sourceName = UnitName("player"), sourceRealm = GetRealmName(), class = class, classLocal = classLocal, time = time(), data = data }
-    if scope == "class" then CS.db.classTemplates[class] = tpl else CS.db.template = tpl end
+    local tpl = {
+        source = CS.CharKey(),
+        sourceName = UnitName("player"),
+        sourceRealm = GetRealmName(),
+        class = class,
+        classLocal = classLocal,
+        time = time(),
+        data = data,
+    }
+    if scope == "class" then
+        CS.db.classTemplates[class] = tpl
+    else
+        CS.db.template = tpl
+    end
     CS.cdb.applied[scope] = tpl.time
     if not silent then
         if scope == "class" then
-            CS.Print(L["Makros und Aktionsleisten von %s als Vorlage für %s gespeichert."]:format(CS.ClassText(class, tpl.sourceName), CS.ClassText(class, classLocal)))
+            CS.Print(
+                L["Makros und Aktionsleisten von %s als Vorlage für %s gespeichert."]:format(
+                    CS.ClassText(class, tpl.sourceName),
+                    CS.ClassText(class, classLocal)
+                )
+            )
         else
-            CS.Print(L["Vorlage von %s gespeichert. Andere Chars übernehmen sie beim nächsten Login."]:format(CS.ClassText(class, tpl.sourceName)))
+            CS.Print(
+                L["Vorlage von %s gespeichert. Andere Chars übernehmen sie beim nächsten Login."]:format(
+                    CS.ClassText(class, tpl.sourceName)
+                )
+            )
         end
     end
     if CS.UI then CS.UI.Refresh() end
@@ -226,7 +251,10 @@ function CS.ScheduleAutoSave()
         -- nur wenn automatisch gespeichert wird; das Fenster rechnet bei Ereignissen NICHT neu (Looten & Co. sollen nichts kosten)
         if inWorld and not InCombatLockdown() then
             for _, scope in ipairs(CS.SCOPES) do
-                if CS.AutoUpdates(scope) then CS.RememberLive() break end
+                if CS.AutoUpdates(scope) then
+                    CS.RememberLive()
+                    break
+                end
             end
         end
     end)
@@ -260,7 +288,9 @@ function CS.SaveAll()
     if CS.IsMaster("class") or (ct and ct.source == CS.CharKey()) then CS.SaveTemplate("class") end
     -- accountweite Einstellungen bleiben unberührt: die übernimmt man nur über die Knöpfe unten rechts
     if CS.UI and CS.UI.resetSel then
-        for k in pairs(CS.UI.resetSel) do if not k:find("^acct:") then CS.UI.resetSel[k] = nil end end
+        for k in pairs(CS.UI.resetSel) do
+            if not k:find("^acct:") then CS.UI.resetSel[k] = nil end
+        end
     end
 end
 
@@ -269,9 +299,7 @@ function CS.PendingScopes()
     local out = {}
     for _, scope in ipairs(CS.SCOPES) do
         local tpl = CS.Template(scope)
-        if tpl and tpl.source ~= CS.CharKey() and (CS.cdb.applied[scope] or 0) < (tpl.time or 0) then
-            out[#out + 1] = scope
-        end
+        if tpl and tpl.source ~= CS.CharKey() and (CS.cdb.applied[scope] or 0) < (tpl.time or 0) then out[#out + 1] = scope end
     end
     return out
 end
@@ -294,8 +322,17 @@ function CS.ComputeDiff()
                     items[#items + 1] = it
                 end
             elseif not ok then
-                items[#items + 1] = { module = m, key = m .. ":error", label = L["Fehler beim Vergleichen"],
-                    cur = "", new = "", desc = tostring(res), blocked = tostring(res), isError = true, apply = function() end }
+                items[#items + 1] = {
+                    module = m,
+                    key = m .. ":error",
+                    label = L["Fehler beim Vergleichen"],
+                    cur = "",
+                    new = "",
+                    desc = tostring(res),
+                    blocked = tostring(res),
+                    isError = true,
+                    apply = function() end,
+                }
             end
         end
     end
@@ -309,8 +346,11 @@ function CS.IsChecked(item)
 end
 
 function CS.SetChecked(item, on)
-    if item.defaultOff then CS.db.included[item.key] = on and true or nil
-    else CS.db.excluded[item.key] = (not on) and true or nil end
+    if item.defaultOff then
+        CS.db.included[item.key] = on and true or nil
+    else
+        CS.db.excluded[item.key] = (not on) and true or nil
+    end
 end
 
 -- Stammt die Vorlage dieses Bereichs von diesem Char selbst? Dann ist eine Abweichung eine Änderung seit dem Speichern,
@@ -321,9 +361,7 @@ function CS.IsOwn(item)
     return tpl ~= nil and tpl.source == CS.CharKey()
 end
 
-function CS.IsSelected(item)
-    return CS.db.modules[item.module] and not CS.IsOwn(item) and CS.IsChecked(item)
-end
+function CS.IsSelected(item) return CS.db.modules[item.module] and not CS.IsOwn(item) and CS.IsChecked(item) end
 
 -- Vorlagen dieses Chars neu speichern, in denen sich etwas geändert hat
 function CS.UpdateOwnTemplates()
@@ -425,7 +463,10 @@ function CS.PushItem(item)
     local tpl = def and CS.Template(def.scope)
     if not (tpl and item.toTemplate) then return end
     local ok, err = pcall(item.toTemplate)
-    if not ok then CS.Print(tostring(err)) return end
+    if not ok then
+        CS.Print(tostring(err))
+        return
+    end
     tpl.time = time()
     CS.cdb.applied[def.scope] = tpl.time
     CS.Print(L["„%s“ in die Vorlage übernommen."]:format(item.label))
@@ -446,7 +487,10 @@ function CS.SnapshotForUndo(items)
         local def = CS.MODULES[it.module]
         if def and data[it.module] == nil then
             local ok, res = pcall(def.capture)
-            if ok and res ~= nil then data[it.module] = res; any = true end
+            if ok and res ~= nil then
+                data[it.module] = res
+                any = true
+            end
         end
     end
     if any then CS.cdb.undo = { time = time(), data = data } end
@@ -482,7 +526,10 @@ function CS.UndoItem(item)
 end
 
 function CS.ResetMany(list)
-    if InCombatLockdown() then CS.Print(L["Im Kampf nicht möglich."]) return end
+    if InCombatLockdown() then
+        CS.Print(L["Im Kampf nicht möglich."])
+        return
+    end
     local n = 0
     for _, it in ipairs(list or {}) do
         if not it.noReset and RunOne(it) then n = n + 1 end
@@ -492,7 +539,10 @@ function CS.ResetMany(list)
 end
 
 function CS.UndoAll()
-    if InCombatLockdown() then CS.Print(L["Im Kampf nicht möglich."]) return end
+    if InCombatLockdown() then
+        CS.Print(L["Im Kampf nicht möglich."])
+        return
+    end
     local n = 0
     for _, it in ipairs(CS.UndoDiff()) do
         if RunOne(it) then n = n + 1 end
@@ -506,8 +556,15 @@ function CS.LoginCheck()
     CS.MigrateKeys()
     if #CS.PendingScopes() == 0 then return end
     local items = CS.SelectedDiff()
-    if #items == 0 then MarkApplied() return end
-    if CS.db.autoApply then CS.ApplyNow() else CS.UI.ShowReview() end
+    if #items == 0 then
+        MarkApplied()
+        return
+    end
+    if CS.db.autoApply then
+        CS.ApplyNow()
+    else
+        CS.UI.ShowReview()
+    end
 end
 
 StaticPopupDialogs["CHARSYNC_RELOAD"] = {
@@ -515,7 +572,10 @@ StaticPopupDialogs["CHARSYNC_RELOAD"] = {
     button1 = L["Neu laden"],
     button2 = L["Später"],
     OnAccept = function() ReloadUI() end,
-    timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
+    timeout = 0,
+    whileDead = 1,
+    hideOnEscape = 1,
+    preferredIndex = 3,
 }
 
 events:RegisterEvent("ADDON_LOADED")
@@ -524,10 +584,22 @@ events:RegisterEvent("PLAYER_LOGOUT")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_LEAVING_WORLD")
 -- Änderungen, nach denen ein Vorlage-Char seine Vorlage aktualisiert
-local CHANGE_EVENTS = { "ACTIONBAR_SLOT_CHANGED", "UPDATE_MACROS", "UPDATE_BINDINGS", "CVAR_UPDATE", "EDIT_MODE_LAYOUTS_UPDATED", "UPDATE_CHAT_WINDOWS", "UPDATE_CHAT_COLOR" }
-for _, e in ipairs(CHANGE_EVENTS) do pcall(events.RegisterEvent, events, e) end
+local CHANGE_EVENTS = {
+    "ACTIONBAR_SLOT_CHANGED",
+    "UPDATE_MACROS",
+    "UPDATE_BINDINGS",
+    "CVAR_UPDATE",
+    "EDIT_MODE_LAYOUTS_UPDATED",
+    "UPDATE_CHAT_WINDOWS",
+    "UPDATE_CHAT_COLOR",
+}
+for _, e in ipairs(CHANGE_EVENTS) do
+    pcall(events.RegisterEvent, events, e)
+end
 local IS_CHANGE = {}
-for _, e in ipairs(CHANGE_EVENTS) do IS_CHANGE[e] = true end
+for _, e in ipairs(CHANGE_EVENTS) do
+    IS_CHANGE[e] = true
+end
 events:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" and arg1 ~= ADDON then
         if CS.Account then CS.Account.MarkDirty() end
@@ -542,11 +614,17 @@ events:SetScript("OnEvent", function(self, event, arg1)
         if arg1 then C_Timer.After(6, CS.LoginCheck) end -- nur beim echten Login, nicht bei /reload
         local isLogin = arg1
         C_Timer.After(8, function()
-            CS.SetInWorld(true); CS.ScheduleAutoSave(); CS.StartAutoSave()
+            CS.SetInWorld(true)
+            CS.ScheduleAutoSave()
+            CS.StartAutoSave()
             -- accountweite Einstellungen: bei jedem Einloggen neuer Stand (nicht bei /reload – manche Addons schreiben
             -- ihre Änderungen erst dabei, sie sollen sichtbar bleiben)
             if CS.Account and CS.db.trackAccount then
-                if isLogin then pcall(CS.Account.SaveBase) else pcall(CS.Account.EnsureBase) end
+                if isLogin then
+                    pcall(CS.Account.SaveBase)
+                else
+                    pcall(CS.Account.EnsureBase)
+                end
             end
         end)
     elseif event == "PLAYER_LEAVING_WORLD" then
@@ -561,7 +639,10 @@ events:SetScript("OnEvent", function(self, event, arg1)
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         self:UnregisterEvent("PLAYER_REGEN_ENABLED")
-        if CS.pendingApply then CS.pendingApply = nil; CS.ApplyNow() end
+        if CS.pendingApply then
+            CS.pendingApply = nil
+            CS.ApplyNow()
+        end
     end
 end)
 
@@ -569,9 +650,17 @@ SLASH_CHARSYNC1 = "/charsync"
 SLASH_CHARSYNC2 = "/csync"
 SlashCmdList.CHARSYNC = function(msg)
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
-    if msg == "save" then CS.SaveTemplate("general"); CS.UI.Refresh()
-    elseif msg == "saveclass" then CS.SaveTemplate("class"); CS.UI.Refresh()
-    elseif msg == "apply" then CS.ApplyNow()
-    elseif msg == "icon" or msg == "minimap" then CS.UI.ResetMinimapButton()
-    else CS.UI.Toggle() end
+    if msg == "save" then
+        CS.SaveTemplate("general")
+        CS.UI.Refresh()
+    elseif msg == "saveclass" then
+        CS.SaveTemplate("class")
+        CS.UI.Refresh()
+    elseif msg == "apply" then
+        CS.ApplyNow()
+    elseif msg == "icon" or msg == "minimap" then
+        CS.UI.ResetMinimapButton()
+    else
+        CS.UI.Toggle()
+    end
 end

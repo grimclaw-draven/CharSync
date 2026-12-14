@@ -13,8 +13,7 @@
             "tools",
             "readme",
             "changelog",
-            "Media",
-            "Translations.lua"
+            "Media"
         ],
         "checkThirdParty": false
     },
@@ -121,6 +120,7 @@
             "UIParent",
             "UISpecialFrames",
             "UnitClass",
+            "UnitGUID",
             "UnitName",
             "date",
             "hooksecurefunc",

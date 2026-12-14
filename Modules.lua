@@ -14,26 +14,50 @@ end
 
 local function SortedKeys(t)
     local keys = {}
-    for k in pairs(t) do keys[#keys + 1] = k end
+    for k in pairs(t) do
+        keys[#keys + 1] = k
+    end
     table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
     return keys
 end
 
-local function StripCodes(s)
-    return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
-end
+local function StripCodes(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 ---------------------------------------------------------------------------------------------------
 -- 1) Interface-Optionen: CVars, die WoW pro Charakter speichert
 ---------------------------------------------------------------------------------------------------
 -- Spielstand/Zustand statt Einstellung -> nie synchronisieren
 local CVAR_BLACKLIST = {
-    "^tracked", "^hardTracked", "^camera", "Collapsed", "^num", "^last", "Club", "^EJ", "^lfg", "Recipe",
-    "Shapeshift", "^currency", "^reputation", "^transmog", "^petJournal", "^toy", "^heirloom", "^mountJournal",
-    "^wardrobe", "Seen", "^flagged", "^talent", "^spec", "^professionsOrder", "^playerStat",
+    "^tracked",
+    "^hardTracked",
+    "^camera",
+    "Collapsed",
+    "^num",
+    "^last",
+    "Club",
+    "^EJ",
+    "^lfg",
+    "Recipe",
+    "Shapeshift",
+    "^currency",
+    "^reputation",
+    "^transmog",
+    "^petJournal",
+    "^toy",
+    "^heirloom",
+    "^mountJournal",
+    "^wardrobe",
+    "Seen",
+    "^flagged",
+    "^talent",
+    "^spec",
+    "^professionsOrder",
+    "^playerStat",
 }
 local CVAR_FALLBACK = {}
-for name in pairs(CS.CVAR_INFO) do CVAR_FALLBACK[#CVAR_FALLBACK + 1] = name end
+for name in pairs(CS.CVAR_INFO) do
+    CVAR_FALLBACK[#CVAR_FALLBACK + 1] = name
+end
 
 local function Blacklisted(name)
     for _, p in ipairs(CVAR_BLACKLIST) do
@@ -79,7 +103,9 @@ CS.RegisterModule("cvars", {
     desc = "Optionen, die WoW pro Charakter speichert: zusätzliche Aktionsleisten, persönliche Ressourcenanzeige, Questlevel, Raidframe-Optionen, Weltkarte, Minimap. Grafik, Sound und die meisten anderen Optionen gelten ohnehin für alle Chars.",
     capture = function()
         local t = {}
-        for _, name in ipairs(CharCVarNames()) do t[name] = GetCVar(name) end
+        for _, name in ipairs(CharCVarNames()) do
+            t[name] = GetCVar(name)
+        end
         return t
     end,
     diff = function(tpl)
@@ -89,10 +115,13 @@ CS.RegisterModule("cvars", {
             if cur ~= nil and tostring(cur) ~= tostring(want) and not Blacklisted(name) then
                 local curText, newText = CS.CVarDiffValues(name, cur, want)
                 items[#items + 1] = {
-                    key = "cvars:" .. name, label = CS.CVarLabel(name),
+                    key = "cvars:" .. name,
+                    label = CS.CVarLabel(name),
                     toTemplate = function() tpl[name] = cur end,
-                    cur = curText, new = newText,
-                    desc = CS.CVarDesc(name), effect = CS.CVarEffect(name, cur, want),
+                    cur = curText,
+                    new = newText,
+                    desc = CS.CVarDesc(name),
+                    effect = CS.CVarEffect(name, cur, want),
                     details = { L["Interner Name: %s"]:format(name) },
                     apply = function() SetCVar(name, want) end,
                 }
@@ -122,7 +151,9 @@ local function ReadWindow(i)
     table.sort(msgs)
     w.messages = msgs
     local ch, chans = { GetChatWindowChannels(i) }, {}
-    for k = 1, #ch, 2 do chans[#chans + 1] = ch[k] end
+    for k = 1, #ch, 2 do
+        chans[#chans + 1] = ch[k]
+    end
     table.sort(chans)
     w.channels = chans
     return w
@@ -139,7 +170,11 @@ end
 local function Hex(c) return string.format("%02x%02x%02x", (c[1] or 0) * 255, (c[2] or 0) * 255, (c[3] or 0) * 255) end
 -- Farbfläche als Textur (das Zeichen ■ fehlt in den WoW-Schriften)
 local function Swatch(c)
-    return ("|TInterface\\Buttons\\WHITE8X8:12:24:0:0:8:8:0:8:0:8:%d:%d:%d|t"):format((c[1] or 0) * 255, (c[2] or 0) * 255, (c[3] or 0) * 255)
+    return ("|TInterface\\Buttons\\WHITE8X8:12:24:0:0:8:8:0:8:0:8:%d:%d:%d|t"):format(
+        (c[1] or 0) * 255,
+        (c[2] or 0) * 255,
+        (c[3] or 0) * 255
+    )
 end
 
 local function ApplyWindowSettings(f, w, i)
@@ -150,9 +185,13 @@ local function ApplyWindowSettings(f, w, i)
     if FCF_SetLocked then FCF_SetLocked(f, w.locked) end
     if i == 2 then return end -- Kampflog: keine Nachrichtengruppen/Kanäle
     if ChatFrame_RemoveAllMessageGroups then ChatFrame_RemoveAllMessageGroups(f) end
-    for _, grp in ipairs(w.messages or {}) do ChatFrame_AddMessageGroup(f, grp) end
+    for _, grp in ipairs(w.messages or {}) do
+        ChatFrame_AddMessageGroup(f, grp)
+    end
     local cur = { GetChatWindowChannels(f:GetID()) }
-    for k = 1, #cur, 2 do ChatFrame_RemoveChannel(f, cur[k]) end
+    for k = 1, #cur, 2 do
+        ChatFrame_RemoveChannel(f, cur[k])
+    end
     for _, c in ipairs(w.channels or {}) do
         if GetChannelName(c) == 0 and JoinPermanentChannel then JoinPermanentChannel(c, nil, f:GetID()) end
         ChatFrame_AddChannel(f, c)
@@ -162,10 +201,18 @@ end
 -- Liste „+ dazu / − weg“ zwischen zwei sortierten Listen
 local function ListChanges(old, new, nameOf)
     local inOld, inNew, out = {}, {}, {}
-    for _, v in ipairs(old or {}) do inOld[v] = true end
-    for _, v in ipairs(new or {}) do inNew[v] = true end
-    for _, v in ipairs(new or {}) do if not inOld[v] then out[#out + 1] = "|cff90ff90+ " .. nameOf(v) .. "|r" end end
-    for _, v in ipairs(old or {}) do if not inNew[v] then out[#out + 1] = "|cffff9090− " .. nameOf(v) .. "|r" end end
+    for _, v in ipairs(old or {}) do
+        inOld[v] = true
+    end
+    for _, v in ipairs(new or {}) do
+        inNew[v] = true
+    end
+    for _, v in ipairs(new or {}) do
+        if not inOld[v] then out[#out + 1] = "|cff90ff90+ " .. nameOf(v) .. "|r" end
+    end
+    for _, v in ipairs(old or {}) do
+        if not inNew[v] then out[#out + 1] = "|cffff9090− " .. nameOf(v) .. "|r" end
+    end
     return out
 end
 
@@ -178,10 +225,14 @@ local function WindowDetails(cur, want)
         d[#d + 1] = L["Das Fenster wird geschlossen."]
         return d
     end
-    local function line(label, a, b) if tostring(a) ~= tostring(b) then d[#d + 1] = ("%s: %s » %s"):format(label, tostring(a or NONE), tostring(b or NONE)) end end
+    local function line(label, a, b)
+        if tostring(a) ~= tostring(b) then d[#d + 1] = ("%s: %s » %s"):format(label, tostring(a or NONE), tostring(b or NONE)) end
+    end
     line(L["Name"], cur.name, want.name)
     line(L["Schriftgröße"], cur.size, want.size)
-    if cur.a and want.a then line(L["Hintergrund-Deckkraft"], math.floor(cur.a * 100 + 0.5) .. "%", math.floor(want.a * 100 + 0.5) .. "%") end
+    if cur.a and want.a then
+        line(L["Hintergrund-Deckkraft"], math.floor(cur.a * 100 + 0.5) .. "%", math.floor(want.a * 100 + 0.5) .. "%")
+    end
     if cur.r and want.r and Hex({ cur.r, cur.g, cur.b }) ~= Hex({ want.r, want.g, want.b }) then
         d[#d + 1] = L["Hintergrundfarbe: %s » %s"]:format(Swatch({ cur.r, cur.g, cur.b }), Swatch({ want.r, want.g, want.b }))
     end
@@ -189,12 +240,16 @@ local function WindowDetails(cur, want)
     local msgs = ListChanges(cur.messages, want.messages, GroupName)
     if #msgs > 0 then
         d[#d + 1] = L["Nachrichten:"]
-        for _, l in ipairs(msgs) do d[#d + 1] = "   " .. l end
+        for _, l in ipairs(msgs) do
+            d[#d + 1] = "   " .. l
+        end
     end
     local chans = ListChanges(cur.channels, want.channels, function(c) return c end)
     if #chans > 0 then
         d[#d + 1] = L["Kanäle:"]
-        for _, l in ipairs(chans) do d[#d + 1] = "   " .. l end
+        for _, l in ipairs(chans) do
+            d[#d + 1] = "   " .. l
+        end
     end
     return d
 end
@@ -206,7 +261,10 @@ local function WindowDiffTexts(a, b)
         return state(a), state(b)
     end
     local pa, pb = {}, {}
-    local function add(x, y) pa[#pa + 1] = x; pb[#pb + 1] = y end
+    local function add(x, y)
+        pa[#pa + 1] = x
+        pb[#pb + 1] = y
+    end
     if tostring(a.name) ~= tostring(b.name) then add(tostring(a.name), tostring(b.name)) end
     if tostring(a.size) ~= tostring(b.size) then add(L["Schrift %s"]:format(tostring(a.size)), L["Schrift %s"]:format(tostring(b.size))) end
     if a.a and b.a and math.floor(a.a * 100 + 0.5) ~= math.floor(b.a * 100 + 0.5) then
@@ -215,12 +273,18 @@ local function WindowDiffTexts(a, b)
     if a.r and b.r and Hex({ a.r, a.g, a.b }) ~= Hex({ b.r, b.g, b.b }) then
         add(L["Farbe %s"]:format(Swatch({ a.r, a.g, a.b })), L["Farbe %s"]:format(Swatch({ b.r, b.g, b.b })))
     end
-    if a.locked ~= b.locked then add(a.locked and L["gesperrt"] or L["nicht gesperrt"], b.locked and L["gesperrt"] or L["nicht gesperrt"]) end
+    if a.locked ~= b.locked then
+        add(a.locked and L["gesperrt"] or L["nicht gesperrt"], b.locked and L["gesperrt"] or L["nicht gesperrt"])
+    end
     -- Listen: je Seite nur, was die andere nicht hat
     local function only(x, y, nameOf)
         local inY, out = {}, {}
-        for _, v in ipairs(y or {}) do inY[v] = true end
-        for _, v in ipairs(x or {}) do if not inY[v] then out[#out + 1] = nameOf(v) end end
+        for _, v in ipairs(y or {}) do
+            inY[v] = true
+        end
+        for _, v in ipairs(x or {}) do
+            if not inY[v] then out[#out + 1] = nameOf(v) end
+        end
         return #out > 0 and table.concat(out, ", ") or NONE
     end
     local ma, mb = only(a.messages, b.messages, GroupName), only(b.messages, a.messages, GroupName)
@@ -235,7 +299,9 @@ CS.RegisterModule("chat", {
     desc = "Chat-Tabs (Name, Schriftgröße, Hintergrund), welche Nachrichtenarten und Kanäle darin erscheinen und die Farben der Chat-Arten. Fehlende Kanäle werden betreten.",
     capture = function()
         local t = { windows = {}, colors = ReadColors() }
-        for i = 1, NumChatWindows() do t.windows[i] = ReadWindow(i) end
+        for i = 1, NumChatWindows() do
+            t.windows[i] = ReadWindow(i)
+        end
         return t
     end,
     diff = function(tpl)
@@ -250,7 +316,8 @@ CS.RegisterModule("chat", {
                         key = "chat:window" .. i,
                         toTemplate = function() tpl.windows[i] = ReadWindow(i) end,
                         label = L["Chatfenster %d"]:format(i) .. ((name and name ~= "") and (" (" .. name .. ")") or ""),
-                        cur = select(1, WindowDiffTexts(cur, want)), new = select(2, WindowDiffTexts(cur, want)),
+                        cur = select(1, WindowDiffTexts(cur, want)),
+                        new = select(2, WindowDiffTexts(cur, want)),
                         desc = L["Stellt diesen Chat-Tab so ein wie beim Vorlage-Char: Name, Schrift, Hintergrund und welche Nachrichten und Kanäle darin erscheinen."],
                         details = WindowDetails(cur, want),
                         apply = function()
@@ -279,10 +346,23 @@ CS.RegisterModule("chat", {
             end
             if #changed > 0 then
                 items[#items + 1] = {
-                    key = "chat:colors", label = L["Chatfarben"],
+                    key = "chat:colors",
+                    label = L["Chatfarben"],
                     toTemplate = function() tpl.colors = ReadColors() end,
-                    cur = (function() local t = {} for _, typ in ipairs(changed) do t[#t + 1] = GroupName(typ) .. " " .. Swatch(cur[typ]) end return table.concat(t, ", ") end)(),
-                    new = (function() local t = {} for _, typ in ipairs(changed) do t[#t + 1] = GroupName(typ) .. " " .. Swatch(tpl.colors[typ]) end return table.concat(t, ", ") end)(),
+                    cur = (function()
+                        local t = {}
+                        for _, typ in ipairs(changed) do
+                            t[#t + 1] = GroupName(typ) .. " " .. Swatch(cur[typ])
+                        end
+                        return table.concat(t, ", ")
+                    end)(),
+                    new = (function()
+                        local t = {}
+                        for _, typ in ipairs(changed) do
+                            t[#t + 1] = GroupName(typ) .. " " .. Swatch(tpl.colors[typ])
+                        end
+                        return table.concat(t, ", ")
+                    end)(),
                     desc = L["Färbt die Chat-Arten (Gilde, Gruppe, Flüstern …) wie beim Vorlage-Char."],
                     details = details,
                     apply = function()
@@ -320,23 +400,35 @@ CS.RegisterModule("editmode", {
         if not layouts or not tpl.name then return {} end
         if active and active.layoutName == tpl.name then return {} end
         local exists = false
-        for _, layout in ipairs(layouts) do if layout.layoutName == tpl.name then exists = true end end
-        return { {
-            key = "editmode:layout", label = L["Aktives Edit-Mode-Layout"],
-            toTemplate = function() local _, a = EditModeLayouts(); if a then tpl.name, tpl.type = a.layoutName, a.layoutType end end,
-            cur = active and active.layoutName or "?", new = tpl.name, reload = true,
-            desc = L["Wechselt das Edit-Mode-Layout. Damit sitzen Aktionsleisten, Minimap, Einheitenfenster, Chat und Taschen dort, wo sie im Layout des Vorlage-Chars sitzen."],
-            blocked = (not exists) and L["Das Layout gibt es bei diesem Char nicht (Charakter-Layout des Vorlage-Chars)."] or nil,
-            apply = function()
-                for index, layout in ipairs(EditModeLayouts() or {}) do
-                    if layout.layoutName == tpl.name then
-                        C_EditMode.SetActiveLayout(index)
-                        return
+        for _, layout in ipairs(layouts) do
+            if layout.layoutName == tpl.name then exists = true end
+        end
+        return {
+            {
+                key = "editmode:layout",
+                label = L["Aktives Edit-Mode-Layout"],
+                toTemplate = function()
+                    local _, a = EditModeLayouts()
+                    if a then
+                        tpl.name, tpl.type = a.layoutName, a.layoutType
                     end
-                end
-                error(L["Layout nicht gefunden"])
-            end,
-        } }
+                end,
+                cur = active and active.layoutName or "?",
+                new = tpl.name,
+                reload = true,
+                desc = L["Wechselt das Edit-Mode-Layout. Damit sitzen Aktionsleisten, Minimap, Einheitenfenster, Chat und Taschen dort, wo sie im Layout des Vorlage-Chars sitzen."],
+                blocked = (not exists) and L["Das Layout gibt es bei diesem Char nicht (Charakter-Layout des Vorlage-Chars)."] or nil,
+                apply = function()
+                    for index, layout in ipairs(EditModeLayouts() or {}) do
+                        if layout.layoutName == tpl.name then
+                            C_EditMode.SetActiveLayout(index)
+                            return
+                        end
+                    end
+                    error(L["Layout nicht gefunden"])
+                end,
+            },
+        }
     end,
 })
 
@@ -378,21 +470,32 @@ CS.RegisterModule("bindings", {
     diff = function(tpl)
         local cur, items = ReadBindings(), {}
         local keys = {}
-        for key, cmd in pairs(tpl) do if cur[key] ~= cmd then keys[#keys + 1] = key end end
-        for key in pairs(cur) do if tpl[key] == nil then keys[#keys + 1] = key end end
+        for key, cmd in pairs(tpl) do
+            if cur[key] ~= cmd then keys[#keys + 1] = key end
+        end
+        for key in pairs(cur) do
+            if tpl[key] == nil then keys[#keys + 1] = key end
+        end
         table.sort(keys)
         for _, key in ipairs(keys) do
             local want = tpl[key]
             items[#items + 1] = {
-                key = "bindings:" .. key, label = L["Taste %s"]:format(KeyName(key)),
+                key = "bindings:" .. key,
+                label = L["Taste %s"]:format(KeyName(key)),
                 toTemplate = function() tpl[key] = cur[key] end,
-                cur = CommandName(cur[key]), new = CommandName(want),
-                desc = want and L["Belegt die Taste so wie beim Vorlage-Char."] or L["Entfernt die Belegung dieser Taste, weil sie beim Vorlage-Char frei ist."],
+                cur = CommandName(cur[key]),
+                new = CommandName(want),
+                desc = want and L["Belegt die Taste so wie beim Vorlage-Char."]
+                    or L["Entfernt die Belegung dieser Taste, weil sie beim Vorlage-Char frei ist."],
                 effect = (not want) and L["entfernt „%s“"]:format(CommandName(cur[key]))
                     or (cur[key] and L["ersetzt „%s“ durch „%s“"]:format(CommandName(cur[key]), CommandName(want)))
                     or L["belegt die Taste mit „%s“"]:format(CommandName(want)),
                 apply = function()
-                    if want then SetBinding(key, want) else SetBinding(key) end
+                    if want then
+                        SetBinding(key, want)
+                    else
+                        SetBinding(key)
+                    end
                 end,
             }
         end
@@ -416,15 +519,20 @@ local DisableAddOnF = A.DisableAddOn or DisableAddOn
 local function AddOnEnabled(name)
     local me = UnitName("player")
     local state
-    if A.GetAddOnEnableState then state = A.GetAddOnEnableState(name, me)
-    else state = GetAddOnEnableState(me, name) end
+    if A.GetAddOnEnableState then
+        state = A.GetAddOnEnableState(name, me)
+    else
+        state = GetAddOnEnableState(me, name)
+    end
     return (state or 0) > 0
 end
 
 local function AddOnMeta(name, field)
     if not GetMetaF then return nil end
     local ok, v = pcall(GetMetaF, name, field .. "-" .. (CS.LOCALE or ""))
-    if not (ok and v) then ok, v = pcall(GetMetaF, name, field) end
+    if not (ok and v) then
+        ok, v = pcall(GetMetaF, name, field)
+    end
     if ok and type(v) == "string" and v ~= "" then return StripCodes(v) end
     return nil
 end
@@ -452,12 +560,19 @@ CS.RegisterModule("addons", {
                 local what = want and L["Aktiviert das Addon „%s“ für diesen Char."]:format(title)
                     or L["Deaktiviert das Addon „%s“ für diesen Char. Seine Einstellungen bleiben erhalten."]:format(title)
                 items[#items + 1] = {
-                    key = "addons:" .. name, label = title,
+                    key = "addons:" .. name,
+                    label = title,
                     toTemplate = function() tpl[name] = cur[name] end,
-                    cur = cur[name] and L["aktiv"] or L["aus"], new = want and L["aktiv"] or L["aus"], reload = true,
+                    cur = cur[name] and L["aktiv"] or L["aus"],
+                    new = want and L["aktiv"] or L["aus"],
+                    reload = true,
                     desc = what .. (notes and ("\n\n" .. L["Über das Addon: %s"]:format(notes)) or ""),
                     apply = function()
-                        if want then EnableAddOnF(name, UnitName("player")) else DisableAddOnF(name, UnitName("player")) end
+                        if want then
+                            EnableAddOnF(name, UnitName("player"))
+                        else
+                            DisableAddOnF(name, UnitName("player"))
+                        end
                     end,
                 }
             end
@@ -475,7 +590,10 @@ local function AceDatabases()
     if not AceDB or not AceDB.db_registry then return {} end
     local roots, count = {}, 0
     for db in pairs(AceDB.db_registry) do
-        if type(db) == "table" and db.sv and not db.parent then roots[db.sv] = db; count = count + 1 end
+        if type(db) == "table" and db.sv and not db.parent then
+            roots[db.sv] = db
+            count = count + 1
+        end
     end
     if not svNameCache or svNameCache.count ~= count then
         svNameCache = { count = count, names = {} }
@@ -496,7 +614,9 @@ CS.RegisterModule("profiles", {
     desc = "Welches Profil Addons nutzen, die ihre Einstellungen über die Bibliothek Ace3 speichern. Mit dem Profil des Vorlage-Chars teilen sich beide alle Einstellungen dieses Addons, auch Fensterpositionen und das Minimap-Icon.",
     capture = function()
         local t = {}
-        for name, db in pairs(AceDatabases()) do t[name] = db:GetCurrentProfile() end
+        for name, db in pairs(AceDatabases()) do
+            t[name] = db:GetCurrentProfile()
+        end
         return t
     end,
     diff = function(tpl)
@@ -509,10 +629,16 @@ CS.RegisterModule("profiles", {
                 if cur ~= want and exists then
                     local addon = (name:gsub("DB$", ""):gsub("Config$", ""))
                     items[#items + 1] = {
-                        key = "profiles:" .. name, label = L["Profil von %s"]:format(addon),
+                        key = "profiles:" .. name,
+                        label = L["Profil von %s"]:format(addon),
                         toTemplate = function() tpl[name] = cur end,
-                        cur = short(cur), new = short(want), reload = true,
-                        desc = L["Wechselt %s bei diesem Char auf das Profil „%s“. Danach gelten hier dieselben Einstellungen wie beim Vorlage-Char – Änderungen wirken künftig bei beiden. Das bisherige Profil bleibt gespeichert."]:format(addon, want),
+                        cur = short(cur),
+                        new = short(want),
+                        reload = true,
+                        desc = L["Wechselt %s bei diesem Char auf das Profil „%s“. Danach gelten hier dieselben Einstellungen wie beim Vorlage-Char – Änderungen wirken künftig bei beiden. Das bisherige Profil bleibt gespeichert."]:format(
+                            addon,
+                            want
+                        ),
                         apply = function()
                             db:SetProfile(want)
                             -- Manche Clients kennen den Realm-Namen beim Laden der Addons noch nicht; AceDB merkt den
@@ -563,8 +689,14 @@ function CS.PlaceFrame(f, name, point, rel, relPoint, x, y)
         local r = math.sqrt((x or 0) ^ 2 + (y or 0) ^ 2)
         local ok, p0, r0, _, x0, y0 = pcall(f.GetPoint, f, 1)
         local relName = ok and type(r0) == "table" and r0.GetName and r0:GetName()
-        if ok and p0 == "CENTER" and relName == "Minimap" and type(x0) == "number" and type(y0) == "number"
-            and not (issecretvalue and (issecretvalue(x0) or issecretvalue(y0))) then
+        if
+            ok
+            and p0 == "CENTER"
+            and relName == "Minimap"
+            and type(x0) == "number"
+            and type(y0) == "number"
+            and not (issecretvalue and (issecretvalue(x0) or issecretvalue(y0)))
+        then
             local rn = math.sqrt(x0 * x0 + y0 * y0)
             if rn > 1 then r = rn end
         end
@@ -577,14 +709,14 @@ function CS.PlaceFrame(f, name, point, rel, relPoint, x, y)
         if deg then
             local db = rawget(f, "db")
             if type(db) == "table" then
-                db.minimapPos = deg                           -- LibDBIcon und das eigene Icon
+                db.minimapPos = deg -- LibDBIcon und das eigene Icon
                 -- LibDBIcon setzt das Icon dann selbst (mit seinem Abstand zur Mitte)
                 local addon = name:match("^LibDBIcon%d*_(.+)$")
                 local DBIcon = addon and LibStub and LibStub("LibDBIcon-1.0", true)
                 if DBIcon and DBIcon.Refresh then pcall(DBIcon.Refresh, DBIcon, addon) end
             elseif CS.Account and CS.Account.WriteIconAngle then
-                local d = deg > 180 and deg - 360 or deg      -- wie atan2: -180 … 180
-                CS.Account.WriteIconAngle(name, d)            -- eigener Winkel in den Addon-Einstellungen
+                local d = deg > 180 and deg - 360 or deg -- wie atan2: -180 … 180
+                CS.Account.WriteIconAngle(name, d) -- eigener Winkel in den Addon-Einstellungen
             end
         end
         if f.SetUserPlaced then pcall(f.SetUserPlaced, f, false) end
@@ -613,7 +745,9 @@ local function ReadFrameRaw(f)
     local resizable = f.IsResizable and f:IsResizable()
     if not Secret(resizable) and resizable then
         local w, h = f:GetWidth(), f:GetHeight()
-        if not Secret(w) and not Secret(h) then t.w, t.h = Round(w), Round(h) end
+        if not Secret(w) and not Secret(h) then
+            t.w, t.h = Round(w), Round(h)
+        end
     end
     return t
 end
@@ -629,9 +763,7 @@ local function Movable(f)
     -- gesperrte Werte (secret) nie auf wahr/falsch prüfen – erst Secret(), dann der Test
     local ok, forbidden = pcall(function() return f.IsForbidden and f:IsForbidden() end)
     if not ok or Secret(forbidden) or forbidden then return nil end
-    local ok2, name, placed, protected = pcall(function()
-        return f:GetName(), f:IsUserPlaced(), f.IsProtected and f:IsProtected()
-    end)
+    local ok2, name, placed, protected = pcall(function() return f:GetName(), f:IsUserPlaced(), f.IsProtected and f:IsProtected() end)
     if not ok2 or Secret(name) or Secret(placed) or Secret(protected) then return nil end
     if not placed or protected or type(name) ~= "string" then return nil end
     return name
@@ -669,10 +801,21 @@ local function ScanPlacedFrames()
                     end)
                     -- nur ziehbare Icons (mit Zieh-Handler), keine durchnummerierten Markierungen
                     local okd, drag = pcall(function() return child.GetScript and child:GetScript("OnDragStart") end)
-                    if okn and type(name) == "string" and not Secret(name) and t[name] == nil and not SkipName(name)
-                        and not CS.IsPooledName(name) and okd and drag then
+                    if
+                        okn
+                        and type(name) == "string"
+                        and not Secret(name)
+                        and t[name] == nil
+                        and not SkipName(name)
+                        and not CS.IsPooledName(name)
+                        and okd
+                        and drag
+                    then
                         local pos = ReadFrame(child)
-                        if pos then t[name] = pos; CS.minimapFrames[name] = true end
+                        if pos then
+                            t[name] = pos
+                            CS.minimapFrames[name] = true
+                        end
                         -- Icons ziehen sich selbst (OnDragStart + OnUpdate) statt über StartMoving: dort mithören
                         if not hookedIcons[child] and child.HookScript then
                             hookedIcons[child] = true
@@ -769,75 +912,89 @@ CS.RegisterModule("frames", {
     desc = "Wo verschiebbare Fenster stehen, deren Position WoW pro Char merkt (Fenster von WoW und von Addons). Positionen, die ein Addon selbst accountweit speichert, gelten ohnehin für alle Chars.",
     capture = function()
         local t = {}
-        for name, pos in pairs(ScanPlacedFrames()) do t[name] = pos end
+        for name, pos in pairs(ScanPlacedFrames()) do
+            t[name] = pos
+        end
         return t
     end,
     diff = function(tpl)
         local items = {}
         local placed = ScanPlacedFrames()
         local names = {}
-        for name in pairs(tpl) do names[#names + 1] = name end
+        for name in pairs(tpl) do
+            names[#names + 1] = name
+        end
         -- Vorlage-Char: auch Fenster, die er verschoben hat, die Vorlage aber noch nicht kennt
         local own = CS.Template("general")
         if own and own.source == CS.CharKey() then
-            for name in pairs(placed) do if tpl[name] == nil then names[#names + 1] = name end end
+            for name in pairs(placed) do
+                if tpl[name] == nil then names[#names + 1] = name end
+            end
         end
         table.sort(names)
         for _, name in ipairs(names) do
-          if not CS.IsPooledName(name) and not SkipName(name) then -- alte Einträge von Markierungen (vor dem Filter gespeichert) ignorieren
-            local want = tpl[name]
-            local f = _G[name]
-            -- Fenster abgesichert ansehen: gesperrte/geschützte Fenster nie direkt anfassen
-            local exists = type(f) == "table" and pcall(function() return f.SetPoint end)
-            local usable = exists and Movable(f) ~= nil or false
-            local cur = placed[name] or (usable and ReadFrame(f)) or nil
-            -- Fenster, das WoW/Addon selbst platziert (nicht vom Spieler verschoben), die Vorlage aber kennt:
-            -- mit der tatsächlichen Position vergleichen – sonst bliebe es nach dem Zurücksetzen ewig „Standard“
-            if not cur and want and exists then
-                local okf, bad = pcall(function() return f:IsForbidden() or f:IsProtected() end)
-                if okf and not Secret(bad) and not bad then cur = ReadFrame(f) end
-            end
-            -- in der Vorlage nicht verschoben und wieder an der Stelle vor dem ersten Ziehen: keine Abweichung
-            -- (das Fenster bleibt in dieser Sitzung erfasst, weil es gezogen wurde)
-            if not want and cur and CS.dragBefore[name] and SamePos(cur, CS.dragBefore[name]) then cur = nil end
-            if not SamePos(cur, want) then
-                local blocked
-                if not exists then
-                    blocked = L["Das Fenster wurde bei diesem Char noch nicht geöffnet. Öffne es einmal, dann lässt sich die Position übernehmen."]
-                elseif not usable then
-                    local ok, prot = pcall(function() return f:IsForbidden() or f:IsProtected() end)
-                    if not ok or Secret(prot) or prot then blocked = L["Dieses Fenster kann ein Addon nicht verschieben (geschützt)."] end
+            if not CS.IsPooledName(name) and not SkipName(name) then -- alte Einträge von Markierungen (vor dem Filter gespeichert) ignorieren
+                local want = tpl[name]
+                local f = _G[name]
+                -- Fenster abgesichert ansehen: gesperrte/geschützte Fenster nie direkt anfassen
+                local exists = type(f) == "table" and pcall(function() return f.SetPoint end)
+                local usable = exists and Movable(f) ~= nil or false
+                local cur = placed[name] or (usable and ReadFrame(f)) or nil
+                -- Fenster, das WoW/Addon selbst platziert (nicht vom Spieler verschoben), die Vorlage aber kennt:
+                -- mit der tatsächlichen Position vergleichen – sonst bliebe es nach dem Zurücksetzen ewig „Standard“
+                if not cur and want and exists then
+                    local okf, bad = pcall(function() return f:IsForbidden() or f:IsProtected() end)
+                    if okf and not Secret(bad) and not bad then cur = ReadFrame(f) end
                 end
-                local isIcon = CS.minimapFrames[name] or name:find("^LibDBIcon") ~= nil
-                local noReset = (not want and isIcon and not CS.dragBefore[name]) or nil
-                items[#items + 1] = {
-                    noReset = noReset,
-                    noResetText = noReset and L["Die Vorlage kennt dieses Icon noch nicht. Mit „In Vorlage“ übernimmst du seine Position."] or nil,
-                    key = "frames:" .. name, label = CS.FrameLabel(name),
-                    toTemplate = function() tpl[name] = cur end,
-                    cur = PosText(cur), new = PosText(want), blocked = blocked,
-                    desc = L["Setzt das Fenster an dieselbe Stelle wie beim Vorlage-Char."],
-                    effect = L["verschiebt das Fenster an die Position des Vorlage-Chars"],
-                    reload = (want == nil and not CS.dragBefore[name] and not noReset) or nil,
-                    apply = function()
-                        if not want then
-                            -- in der Vorlage nicht verschoben: Standardposition. Kennt CharSync die Position vor dem
-                            -- ersten Ziehen, sofort dorthin; sonst wirkt es nach dem Neuladen.
-                            local b = CS.dragBefore[name]
-                            if b then CS.PlaceFrame(f, name, b.point, b.rel, b.relPoint, b.x, b.y) end
-                            if f.SetUserPlaced then pcall(f.SetUserPlaced, f, false) end
+                -- in der Vorlage nicht verschoben und wieder an der Stelle vor dem ersten Ziehen: keine Abweichung
+                -- (das Fenster bleibt in dieser Sitzung erfasst, weil es gezogen wurde)
+                if not want and cur and CS.dragBefore[name] and SamePos(cur, CS.dragBefore[name]) then cur = nil end
+                if not SamePos(cur, want) then
+                    local blocked
+                    if not exists then
+                        blocked =
+                            L["Das Fenster wurde bei diesem Char noch nicht geöffnet. Öffne es einmal, dann lässt sich die Position übernehmen."]
+                    elseif not usable then
+                        local ok, prot = pcall(function() return f:IsForbidden() or f:IsProtected() end)
+                        if not ok or Secret(prot) or prot then
+                            blocked = L["Dieses Fenster kann ein Addon nicht verschieben (geschützt)."]
+                        end
+                    end
+                    local isIcon = CS.minimapFrames[name] or name:find("^LibDBIcon") ~= nil
+                    local noReset = (not want and isIcon and not CS.dragBefore[name]) or nil
+                    items[#items + 1] = {
+                        noReset = noReset,
+                        noResetText = noReset
+                                and L["Die Vorlage kennt dieses Icon noch nicht. Mit „In Vorlage“ übernimmst du seine Position."]
+                            or nil,
+                        key = "frames:" .. name,
+                        label = CS.FrameLabel(name),
+                        toTemplate = function() tpl[name] = cur end,
+                        cur = PosText(cur),
+                        new = PosText(want),
+                        blocked = blocked,
+                        desc = L["Setzt das Fenster an dieselbe Stelle wie beim Vorlage-Char."],
+                        effect = L["verschiebt das Fenster an die Position des Vorlage-Chars"],
+                        reload = (want == nil and not CS.dragBefore[name] and not noReset) or nil,
+                        apply = function()
+                            if not want then
+                                -- in der Vorlage nicht verschoben: Standardposition. Kennt CharSync die Position vor dem
+                                -- ersten Ziehen, sofort dorthin; sonst wirkt es nach dem Neuladen.
+                                local b = CS.dragBefore[name]
+                                if b then CS.PlaceFrame(f, name, b.point, b.rel, b.relPoint, b.x, b.y) end
+                                if f.SetUserPlaced then pcall(f.SetUserPlaced, f, false) end
+                                frameScan = nil
+                                if CS.Account and CS.Account.Invalidate then CS.Account.Invalidate() end
+                                return
+                            end
+                            CS.PlaceFrame(f, name, want.point, want.rel, want.relPoint, want.x, want.y)
+                            if want.w and f.SetSize then f:SetSize(want.w, want.h) end
                             frameScan = nil
                             if CS.Account and CS.Account.Invalidate then CS.Account.Invalidate() end
-                            return
-                        end
-                        CS.PlaceFrame(f, name, want.point, want.rel, want.relPoint, want.x, want.y)
-                        if want.w and f.SetSize then f:SetSize(want.w, want.h) end
-                        frameScan = nil
-                        if CS.Account and CS.Account.Invalidate then CS.Account.Invalidate() end
-                    end,
-                }
+                        end,
+                    }
+                end
             end
-          end
         end
         return items
     end,
@@ -846,9 +1003,7 @@ CS.RegisterModule("frames", {
 ---------------------------------------------------------------------------------------------------
 -- 8) Makros (nur Chars derselben Klasse). Accountweite Makros gelten ohnehin für alle Chars.
 ---------------------------------------------------------------------------------------------------
-local function MacroLimits()
-    return MAX_ACCOUNT_MACROS or 120, MAX_CHARACTER_MACROS or 18
-end
+local function MacroLimits() return MAX_ACCOUNT_MACROS or 120, MAX_CHARACTER_MACROS or 18 end
 
 local function ReadCharMacros()
     local maxAcc = MacroLimits()
@@ -879,7 +1034,9 @@ end
 -- Nur das Abweichende zweier Makros: die erste abweichende Zeile (und wie viele es sonst noch sind) oder die Symbole
 local function SplitLines(body)
     local out = {}
-    for line in tostring(body or ""):gmatch("[^\n]+") do out[#out + 1] = line end
+    for line in tostring(body or ""):gmatch("[^\n]+") do
+        out[#out + 1] = line
+    end
     return out
 end
 local function MacroDiffTexts(a, b)
@@ -918,7 +1075,9 @@ CS.MacroLabel = MacroLabel
 -- Liefert die Paare {want, have}, die offenen Vorlagen-Makros (Index -> Makro) und die vergebenen eigenen (Index -> true).
 local function MatchMacros(tpl, cur)
     local used, pairs_, open = {}, {}, {}
-    for i, want in ipairs(tpl) do open[i] = want end
+    for i, want in ipairs(tpl) do
+        open[i] = want
+    end
     local function stage(pred)
         for i = 1, #tpl do
             local want = open[i]
@@ -944,9 +1103,17 @@ CS.MatchMacros = MatchMacros
 
 -- Makro (Name, Text, Symbol) in einer Liste von Paaren finden: erst genau, dann Name + Symbol, dann Name
 local function FindPair(list, side, s)
-    for _, pr in ipairs(list) do local m = pr[side]; if m.name == s.name and m.body == s.body then return pr end end
-    for _, pr in ipairs(list) do local m = pr[side]; if m.name == s.name and tostring(m.icon) == tostring(s.icon) then return pr end end
-    for _, pr in ipairs(list) do if pr[side].name == s.name then return pr end end
+    for _, pr in ipairs(list) do
+        local m = pr[side]
+        if m.name == s.name and m.body == s.body then return pr end
+    end
+    for _, pr in ipairs(list) do
+        local m = pr[side]
+        if m.name == s.name and tostring(m.icon) == tostring(s.icon) then return pr end
+    end
+    for _, pr in ipairs(list) do
+        if pr[side].name == s.name then return pr end
+    end
     return nil
 end
 
@@ -971,7 +1138,9 @@ CS.RegisterModule("macros", {
 
         -- Reihenfolge wie in der Vorlage
         local order = {}
-        for i, want in ipairs(tpl) do order[want] = i end
+        for i, want in ipairs(tpl) do
+            order[want] = i
+        end
         table.sort(pairs_, function(x, y) return order[x.want] < order[y.want] end)
 
         for _, pr in ipairs(pairs_) do
@@ -980,33 +1149,45 @@ CS.RegisterModule("macros", {
             local changed = have.body ~= want.body or tostring(have.icon) ~= tostring(want.icon)
             if renamed or changed then
                 local ca, cb = "", ""
-                if changed then ca, cb = MacroDiffTexts(have, want) end
+                if changed then
+                    ca, cb = MacroDiffTexts(have, want)
+                end
                 local curText, newText = ca, cb
                 if renamed then
                     curText = L["heißt „%s“"]:format(MacroLabel(have.name)) .. (ca ~= "" and (", " .. ca) or "")
                     newText = L["heißt „%s“"]:format(MacroLabel(want.name)) .. (cb ~= "" and (", " .. cb) or "")
                 end
                 items[#items + 1] = {
-                    key = KeyOf("macros:", want.name), label = L["Makro „%s“"]:format(MacroLabel(want.name)),
+                    key = KeyOf("macros:", want.name),
+                    label = L["Makro „%s“"]:format(MacroLabel(want.name)),
                     toTemplate = function()
                         local neu = { name = have.name, icon = have.icon, body = have.body }
-                        for i, m in ipairs(tpl) do if m == want then tpl[i] = neu end end
+                        for i, m in ipairs(tpl) do
+                            if m == want then tpl[i] = neu end
+                        end
                         -- Aktionsleisten der Vorlage zeigen über Name/Symbol auf das Makro: mit umbenennen
                         local ct = CS.Template("class")
                         local bars = ct and ct.data and ct.data.actionbars
                         if type(bars) == "table" then
                             for slot, sl in pairs(bars) do
-                                if type(sl) == "table" and sl.t == "macro" and not sl.global and sl.name == want.name
-                                    and (sl.body == nil or sl.body == want.body or tostring(sl.icon) == tostring(want.icon)) then
+                                if
+                                    type(sl) == "table"
+                                    and sl.t == "macro"
+                                    and not sl.global
+                                    and sl.name == want.name
+                                    and (sl.body == nil or sl.body == want.body or tostring(sl.icon) == tostring(want.icon))
+                                then
                                     bars[slot] = { t = "macro", name = neu.name, icon = neu.icon, body = neu.body }
                                 end
                             end
                         end
                     end,
-                    cur = curText, new = newText,
+                    cur = curText,
+                    new = newText,
                     desc = changed and L["Ersetzt Text und Symbol dieses Makros durch die Fassung des Vorlage-Chars."]
                         or L["Benennt das Makro um. Text und Symbol bleiben wie beim Vorlage-Char."],
-                    curMacro = have, tplMacro = want,
+                    curMacro = have,
+                    tplMacro = want,
                     apply = function()
                         local idx = FindCharMacro(have.name, have.body)
                         if not idx then error(L["Makro nicht gefunden"]) end
@@ -1022,9 +1203,20 @@ CS.RegisterModule("macros", {
                 if free <= 0 then blocked = L["Kein Platz mehr für charakterspezifische Makros (höchstens %d)."]:format(maxChar) end
                 free = free - 1
                 items[#items + 1] = {
-                    key = KeyOf("macros:", want.name), label = L["Makro „%s“"]:format(MacroLabel(want.name)),
-                    toTemplate = function() for j, m in ipairs(tpl) do if m == want then table.remove(tpl, j) break end end end,
-                    cur = L["nicht vorhanden"], new = L["wird angelegt"], blocked = blocked, tplText = L["vorhanden"],
+                    key = KeyOf("macros:", want.name),
+                    label = L["Makro „%s“"]:format(MacroLabel(want.name)),
+                    toTemplate = function()
+                        for j, m in ipairs(tpl) do
+                            if m == want then
+                                table.remove(tpl, j)
+                                break
+                            end
+                        end
+                    end,
+                    cur = L["nicht vorhanden"],
+                    new = L["wird angelegt"],
+                    blocked = blocked,
+                    tplText = L["vorhanden"],
                     desc = L["Legt das Makro mit Symbol und Text wie beim Vorlage-Char an. Auf die Aktionsleiste kommt es über den Bereich „Aktionsleisten“."],
                     tplMacro = want,
                     apply = function() CreateMacro(want.name, want.icon, want.body, true) end,
@@ -1035,9 +1227,13 @@ CS.RegisterModule("macros", {
         for i, have in ipairs(cur) do
             if not used[i] then
                 items[#items + 1] = {
-                    key = KeyOf("macros:del:", have.name), label = L["Makro „%s“"]:format(MacroLabel(have.name)),
+                    key = KeyOf("macros:del:", have.name),
+                    label = L["Makro „%s“"]:format(MacroLabel(have.name)),
                     toTemplate = function() tpl[#tpl + 1] = { name = have.name, icon = have.icon, body = have.body } end,
-                    cur = L["vorhanden"], new = L["wird gelöscht"], defaultOff = true, tplText = L["nicht vorhanden"],
+                    cur = L["vorhanden"],
+                    new = L["wird gelöscht"],
+                    defaultOff = true,
+                    tplText = L["nicht vorhanden"],
                     desc = L["Dieses Makro gibt es beim Vorlage-Char nicht. Es wird nur gelöscht, wenn du den Haken setzt."],
                     curMacro = have,
                     apply = function()
@@ -1056,8 +1252,16 @@ CS.RegisterModule("macros", {
 ---------------------------------------------------------------------------------------------------
 local NUM_SLOTS = 120
 local BAR_NAMES = {
-    "Hauptleiste", "Hauptleiste Seite 2", "Leiste rechts", "Leiste rechts 2", "Leiste unten rechts", "Leiste unten links",
-    "Haltungs-/Gestaltleiste 1", "Haltungs-/Gestaltleiste 2", "Haltungs-/Gestaltleiste 3", "Haltungs-/Gestaltleiste 4",
+    "Hauptleiste",
+    "Hauptleiste Seite 2",
+    "Leiste rechts",
+    "Leiste rechts 2",
+    "Leiste unten rechts",
+    "Leiste unten links",
+    "Haltungs-/Gestaltleiste 1",
+    "Haltungs-/Gestaltleiste 2",
+    "Haltungs-/Gestaltleiste 3",
+    "Haltungs-/Gestaltleiste 4",
 }
 
 local function SlotLabel(slot)
@@ -1121,7 +1325,9 @@ local function ReadSlot(slot)
         local global = (GetMacroIndexByName and GetMacroIndexByName(name or "") or 0)
         local idx = (byIndex and byIndex == name) and id or MacroForSlot(slot, name, id) or (global > 0 and global) or nil
         local _, icon, body
-        if idx then _, icon, body = GetMacroInfo(idx) end
+        if idx then
+            _, icon, body = GetMacroInfo(idx)
+        end
         return { t = "macro", name = name, global = global > 0 and global <= maxAcc, icon = icon, body = body }
     end
     if kind == "item" then return { t = "item", id = id } end
@@ -1202,7 +1408,9 @@ end
 
 local function PickupSlotContent(s)
     if s.t == "spell" then
-        if SpellKnownByID(s.id) then PickupSpellAny(s.id) else
+        if SpellKnownByID(s.id) then
+            PickupSpellAny(s.id)
+        else
             -- anderer Rang: über den Namen den bekannten Zauber nehmen
             local _, known = SpellInfoByName(s.name)
             PickupSpellAny(known or s.name or s.id)
@@ -1224,30 +1432,46 @@ CS.RegisterModule("actionbars", {
     desc = "Was auf den Aktionsleisten liegt – nur zwischen Chars derselben Klasse. Fähigkeiten, die dieser Char noch nicht kennt, und Makros, die es hier nicht gibt, werden übersprungen.",
     capture = function()
         local t = {}
-        for slot = 1, NUM_SLOTS do t[slot] = ReadSlot(slot) end
+        for slot = 1, NUM_SLOTS do
+            t[slot] = ReadSlot(slot)
+        end
         return t
     end,
     -- leer = WoW hat (z. B. beim Ausloggen) keine Aktionen geliefert
     isEmpty = function(t)
-        for _, s in pairs(t) do if type(s) == "table" and s.t ~= "none" then return false end end
+        for _, s in pairs(t) do
+            if type(s) == "table" and s.t ~= "none" then return false end
+        end
         return true
     end,
     diff = function(tpl, opts)
         local items = {}
         local filled = opts and opts.undo
-        for _, s in pairs(tpl) do if type(s) == "table" and s.t ~= "none" then filled = true break end end
+        for _, s in pairs(tpl) do
+            if type(s) == "table" and s.t ~= "none" then
+                filled = true
+                break
+            end
+        end
         if not filled then
-            return { {
-                key = "actionbars:empty", label = L["Vorlage ohne Aktionen"], cur = "", new = "",
-                desc = L["Die Vorlage enthält keine Aktionen. Speichere sie beim Vorlage-Char neu."],
-                blocked = L["Die Vorlage enthält keine Aktionen. Speichere sie beim Vorlage-Char neu."],
-                apply = function() end,
-            } }
+            return {
+                {
+                    key = "actionbars:empty",
+                    label = L["Vorlage ohne Aktionen"],
+                    cur = "",
+                    new = "",
+                    desc = L["Die Vorlage enthält keine Aktionen. Speichere sie beim Vorlage-Char neu."],
+                    blocked = L["Die Vorlage enthält keine Aktionen. Speichere sie beim Vorlage-Char neu."],
+                    apply = function() end,
+                },
+            }
         end
         local macroTpl = CS.Template("class")
         local macrosComing = {}
         if macroTpl and macroTpl.data and type(macroTpl.data.macros) == "table" and CS.db.modules.macros then
-            for _, m in ipairs(macroTpl.data.macros) do macrosComing[m.name] = true end
+            for _, m in ipairs(macroTpl.data.macros) do
+                macrosComing[m.name] = true
+            end
         end
         -- Umbenannte Makros: die Leiste vergleicht mit dem Makro dieses Chars, das zum Vorlagen-Makro gehört
         -- (gleiche Zuordnung wie im Bereich „Makros“). So erscheint Umbenennen + Verschieben als Verschieben
@@ -1279,14 +1503,24 @@ CS.RegisterModule("actionbars", {
                         blocked = L["Diese Fähigkeit kennt dieser Char (noch) nicht."]
                     elseif want.t == "macro" and not MacroExists(want) and not MacroExists(orig) and not macrosComing[orig.name] then
                         blocked = L["Das Makro gibt es bei diesem Char nicht."]
-                    elseif want.t ~= "none" and want.t ~= "spell" and want.t ~= "macro" and want.t ~= "item" and want.t ~= "equipmentset" then
+                    elseif
+                        want.t ~= "none"
+                        and want.t ~= "spell"
+                        and want.t ~= "macro"
+                        and want.t ~= "item"
+                        and want.t ~= "equipmentset"
+                    then
                         blocked = L["Diese Art von Aktion kann nicht übertragen werden."]
                     end
                     items[#items + 1] = {
-                        curMacro = cur.t == "macro" and cur or nil, tplMacro = want.t == "macro" and want or nil,
-                        key = "actionbars:" .. slot, label = SlotLabel(slot),
+                        curMacro = cur.t == "macro" and cur or nil,
+                        tplMacro = want.t == "macro" and want or nil,
+                        key = "actionbars:" .. slot,
+                        label = SlotLabel(slot),
                         toTemplate = function() tpl[slot] = Unmapped(cur) end,
-                        cur = SlotText(cur), new = SlotText(want), blocked = blocked,
+                        cur = SlotText(cur),
+                        new = SlotText(want),
+                        blocked = blocked,
                         defaultOff = want.t == "none" or nil,
                         effect = (want.t == "none") and L["leert diesen Platz („%s“ fällt weg)"]:format(SlotText(cur))
                             or (cur.t == "none" and L["legt „%s“ auf diesen Platz"]:format(SlotText(want)))
@@ -1302,7 +1536,10 @@ CS.RegisterModule("actionbars", {
                             end
                             -- erst wie in der Vorlage (Makro evtl. gerade umbenannt), sonst das zugeordnete Makro
                             PickupSlotContent(orig)
-                            if not GetCursorInfo() and want ~= orig then ClearCursor(); PickupSlotContent(want) end
+                            if not GetCursorInfo() and want ~= orig then
+                                ClearCursor()
+                                PickupSlotContent(want)
+                            end
                             if not GetCursorInfo() then error(L["konnte „%s“ nicht aufnehmen"]:format(SlotText(want))) end
                             PlaceAction(slot)
                             ClearCursor()
