@@ -12,6 +12,7 @@ ignore:
   - tools
   - .github
   - .gitignore
+  - .gitattributes
   - .pkgmeta
   - .vscode
   - CHANGELOG-CurseForge.txt

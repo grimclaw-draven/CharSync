@@ -1,0 +1,2 @@
+# Lua-Dateien immer mit Unix-Zeilenenden (stylua.toml: line_endings = "Unix"), auch beim Auschecken unter Windows
+*.lua text eol=lf
