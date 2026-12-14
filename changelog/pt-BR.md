@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Personagens com o mesmo primeiro nome agora são diferenciados: são identificados pelo ID único do personagem em vez do nome (o jogo só retorna o primeiro nome). Modelos existentes são convertidos automaticamente
+
 ## 1.0.2
 
 - Os botões do minimapa são comparados só pelo ângulo: um minimapa maior ou menor não mostra mais todos os botões como alterados, e uma redefinição continua após recarregar

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- I personaggi con lo stesso nome ora vengono distinti: sono identificati dal loro ID univoco invece che dal nome (il gioco restituisce solo il nome). I modelli esistenti vengono convertiti automaticamente
+
 ## 1.0.2
 
 - I pulsanti della minimappa vengono confrontati solo per angolo: una minimappa più grande o più piccola non mostra più tutti i pulsanti come modificati, e un ripristino resta dopo il ricaricamento

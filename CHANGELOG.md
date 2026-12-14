@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Characters with the same first name are now told apart: characters are identified by their unique character ID instead of the name (the game only returns the first name). Existing templates are converted automatically
+
 ## 1.0.2
 
 - Minimap buttons are compared by their angle only: a bigger or smaller minimap no longer shows every button as changed, and a reset stays after reloading

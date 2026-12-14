@@ -39,8 +39,50 @@ function CS.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffCharSync:|r " .. tostring(msg))
 end
 
-function CS.CharKey()
+-- Kennung dieses Chars. Auf manchen Servern liefert UnitName nur den Vornamen – zwei Chars mit gleichem Vornamen wären
+-- dann derselbe Char. Deshalb die eindeutige Char-ID (UnitGUID); nur falls die fehlt, Name-Realm wie früher.
+function CS.LegacyKey()
     return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+end
+
+function CS.CharKey()
+    local guid = UnitGUID and UnitGUID("player")
+    if type(guid) == "string" and guid ~= "" and not (issecretvalue and issecretvalue(guid)) then return guid end
+    return CS.LegacyKey()
+end
+
+-- Anzeige-Name des Vorlage-Chars (die Kennung selbst ist bei neuen Vorlagen eine nichtssagende ID)
+function CS.SourceLabel(tpl)
+    if not tpl then return "?" end
+    if type(tpl.source) == "string" and tpl.source:find("^Player%-") then
+        local realm = tpl.sourceRealm
+        return (tpl.sourceName or "?") .. ((realm and realm ~= "") and ("-" .. realm) or "")
+    end
+    return tpl.source or tpl.sourceName or "?"
+end
+
+-- Alte Einträge (Kennung „Name-Realm“) auf die Char-ID umstellen. Mehrdeutig, wenn mehrere Chars denselben Vornamen
+-- haben: dann nur der Char, der die Vorlage zuletzt selbst gespeichert hat (gleiche Klasse, gleicher Zeitstempel).
+function CS.MigrateKeys()
+    local db, cdb = CS.db, CS.cdb
+    if not (db and cdb) then return end
+    local me, legacy = CS.CharKey(), CS.LegacyKey()
+    if me == legacy or legacy:find("%-$") then return end -- keine ID oder Realm noch unbekannt: später erneut
+    local class = CS.PlayerClass()
+    local function claim(scope, tpl)
+        if tpl and tpl.source == legacy and (tpl.class == nil or tpl.class == class)
+            and cdb.applied and cdb.applied[scope] == tpl.time then
+            tpl.source = me
+            tpl.sourceRealm = tpl.sourceRealm or GetRealmName()
+        end
+    end
+    claim("general", db.template)
+    claim("class", db.classTemplates and db.classTemplates[class])
+    if db.master == legacy and db.template and db.template.source == me then db.master = me end
+    if db.classMaster and db.classMaster[class] == legacy then
+        local ct = db.classTemplates and db.classTemplates[class]
+        if ct and ct.source == me then db.classMaster[class] = me end
+    end
 end
 
 function CS.PlayerClass()
@@ -144,7 +186,7 @@ function CS.SaveTemplate(scope, silent, auto)
     end
     if auto and old and old.source == CS.CharKey() and CS.Ser(old.data) == CS.Ser(data) then return end
     local class, classLocal = CS.PlayerClass()
-    local tpl = { source = CS.CharKey(), sourceName = UnitName("player"), class = class, classLocal = classLocal, time = time(), data = data }
+    local tpl = { source = CS.CharKey(), sourceName = UnitName("player"), sourceRealm = GetRealmName(), class = class, classLocal = classLocal, time = time(), data = data }
     if scope == "class" then CS.db.classTemplates[class] = tpl else CS.db.template = tpl end
     CS.cdb.applied[scope] = tpl.time
     if not silent then
@@ -461,6 +503,7 @@ function CS.UndoAll()
 end
 
 function CS.LoginCheck()
+    CS.MigrateKeys()
     if #CS.PendingScopes() == 0 then return end
     local items = CS.SelectedDiff()
     if #items == 0 then MarkApplied() return end
@@ -492,8 +535,10 @@ events:SetScript("OnEvent", function(self, event, arg1)
         InitDB()
         if CS.UI then CS.UI.RegisterSettings() end
     elseif event == "PLAYER_LOGIN" then
+        CS.MigrateKeys()
         if CS.UI then CS.UI.CreateMinimapButton() end
     elseif event == "PLAYER_ENTERING_WORLD" then
+        CS.MigrateKeys()
         if arg1 then C_Timer.After(6, CS.LoginCheck) end -- nur beim echten Login, nicht bei /reload
         local isLogin = arg1
         C_Timer.After(8, function()

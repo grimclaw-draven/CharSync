@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Chars mit gleichem Vornamen werden jetzt unterschieden: Chars werden an ihrer eindeutigen Char-ID statt am Namen erkannt (das Spiel liefert nur den Vornamen). Bestehende Vorlagen werden automatisch umgestellt
+
 ## 1.0.2
 
 - Minimap-Icons werden nur noch nach ihrem Winkel verglichen: Eine größere oder kleinere Minimap zeigt nicht mehr alle Icons als geändert, und Zurücksetzen bleibt nach dem Neuladen erhalten

@@ -323,7 +323,7 @@ local function TemplateLine(scope)
     local title = scope == "class" and L["Vorlage für %s"]:format(CS.ClassText(class, classLocal, "|cffffd100")) or L["Allgemeine Vorlage"]
     if not tpl then return ("|cffffd100%s:|r |cff999999%s|r"):format(title, L["noch keine"]) end
     local me = (tpl.source == CS.CharKey()) and (" |cff00ff00" .. L["(dieser Char)"] .. "|r") or ""
-    return ("|cffffd100%s:|r %s%s – %s"):format(title, CS.ClassText(tpl.class, tpl.source or "?"), me, date(L["%d.%m.%Y um %H:%M"], tpl.time or 0))
+    return ("|cffffd100%s:|r %s%s – %s"):format(title, CS.ClassText(tpl.class, CS.SourceLabel(tpl)), me, date(L["%d.%m.%Y um %H:%M"], tpl.time or 0))
 end
 
 function UI.Build()
@@ -1026,6 +1026,7 @@ function UI.Relayout()
 end
 
 function UI.Show()
+    CS.MigrateKeys()
     UI.Build()
     if CS.InvalidateFrames then CS.InvalidateFrames() end
     if CS.Account and CS.db.trackAccount then CS.Account.Invalidate() end -- frisch lesen; bis dahin der letzte Stand

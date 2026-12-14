@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Les personnages ayant le même prénom sont maintenant distingués : ils sont identifiés par leur identifiant unique au lieu du nom (le jeu ne renvoie que le prénom). Les modèles existants sont convertis automatiquement
+
 ## 1.0.2
 
 - Les boutons de la minicarte ne sont comparés que par leur angle : une minicarte plus grande ou plus petite n'affiche plus tous les boutons comme modifiés, et une réinitialisation tient après le rechargement

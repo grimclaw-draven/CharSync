@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Los personajes con el mismo nombre ahora se distinguen: se identifican por su ID única de personaje en lugar del nombre (el juego solo devuelve el nombre de pila). Las plantillas existentes se convierten automáticamente
+
 ## 1.0.2
 
 - Los botones del minimapa solo se comparan por su ángulo: un minimapa más grande o más pequeño ya no muestra todos los botones como cambiados, y un restablecimiento se mantiene tras recargar
