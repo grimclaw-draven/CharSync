@@ -5,6 +5,10 @@ manual-changelog:
   markup-type: text
 
 ignore:
+  - .luacheckrc
+  - .luarc.json
+  - stylua.toml
+  - .styluaignore
   - tools
   - .github
   - .gitignore

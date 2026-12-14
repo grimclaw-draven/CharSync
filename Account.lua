@@ -143,7 +143,6 @@ end
 
 -- Typische Namen gespeicherter Addon-Einstellungen (Ende des Namens, klein geschrieben)
 local SV_SUFFIX = { "db", "settings", "config", "options", "vars", "variables", "sets", "profiles", "prefs", "saved", "conf" }
-local svScanAt = -1000
 
 local function LooksLikeSVName(name)
     local n = name:lower()

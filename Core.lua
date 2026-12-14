@@ -24,7 +24,7 @@ function CS.IsPooledName(name)
     if type(f) ~= "table" then return true end -- gibt es (noch) nicht: alte Markierung
     local ok, parent = pcall(function() return f:GetParent() end)
     if not ok or type(parent) ~= "table" then return true end
-    return parent == _G.Minimap or parent == _G.MinimapBackdrop
+    return parent == _G.Minimap or parent == _G["MinimapBackdrop"]
 end
 CS.SCOPES = { "general", "class" }
 

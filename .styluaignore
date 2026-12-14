@@ -1,0 +1,11 @@
+# generierte Dateien und Entwicklungsordner nicht formatieren
+dev/
+libs/
+Libs/
+.vscode/
+.github/
+tools/
+readme/
+changelog/
+Media/
+Translations.lua

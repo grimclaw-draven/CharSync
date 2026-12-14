@@ -1,0 +1,8 @@
+# StyLua-Einstellungen (Formatierer). Prüfen: python -I tools/lint.py --only stylua; formatieren: --format
+column_width = 140
+line_endings = "Unix"
+indent_type = "Spaces"
+indent_width = 4
+quote_style = "AutoPreferDouble"
+call_parentheses = "Always"
+collapse_simple_statement = "Always"

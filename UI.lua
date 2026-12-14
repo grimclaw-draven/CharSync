@@ -1,5 +1,5 @@
 -- CharSync: Fenster (/charsync) mit Vorher-Nachher-Vergleich je Einstellung und Eintrag unter Optionen > AddOns.
-local ADDON, CS = ...
+local _, CS = ...
 local L = CS.L
 local UI = {}
 CS.UI = UI
@@ -506,7 +506,6 @@ function UI.Build()
         CS.db.showExcluded = self:GetChecked() and true or false
         UI.Refresh()
     end)
-    y = y - 24
 
     -- rechte Spalte: Vergleich
     local x = LEFT_W + 6

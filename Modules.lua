@@ -981,10 +981,10 @@ CS.RegisterModule("macros", {
             if renamed or changed then
                 local ca, cb = "", ""
                 if changed then ca, cb = MacroDiffTexts(have, want) end
-                local cur, new = ca, cb
+                local curText, newText = ca, cb
                 if renamed then
-                    cur = L["heißt „%s“"]:format(MacroLabel(have.name)) .. (ca ~= "" and (", " .. ca) or "")
-                    new = L["heißt „%s“"]:format(MacroLabel(want.name)) .. (cb ~= "" and (", " .. cb) or "")
+                    curText = L["heißt „%s“"]:format(MacroLabel(have.name)) .. (ca ~= "" and (", " .. ca) or "")
+                    newText = L["heißt „%s“"]:format(MacroLabel(want.name)) .. (cb ~= "" and (", " .. cb) or "")
                 end
                 items[#items + 1] = {
                     key = KeyOf("macros:", want.name), label = L["Makro „%s“"]:format(MacroLabel(want.name)),
@@ -1003,7 +1003,7 @@ CS.RegisterModule("macros", {
                             end
                         end
                     end,
-                    cur = cur, new = new,
+                    cur = curText, new = newText,
                     desc = changed and L["Ersetzt Text und Symbol dieses Makros durch die Fassung des Vorlage-Chars."]
                         or L["Benennt das Makro um. Text und Symbol bleiben wie beim Vorlage-Char."],
                     curMacro = have, tplMacro = want,
@@ -1127,7 +1127,8 @@ local function ReadSlot(slot)
     if kind == "item" then return { t = "item", id = id } end
     if kind == "equipmentset" then return { t = "equipmentset", name = id } end
     if kind == "flyout" then
-        local name = GetFlyoutInfo and GetFlyoutInfo(id)
+        local fid = tonumber(id)
+        local name = fid and GetFlyoutInfo and GetFlyoutInfo(fid)
         return { t = "flyout", id = id, name = name }
     end
     return { t = tostring(kind), id = id, sub = sub }
@@ -1158,7 +1159,7 @@ end
 -- Zauber-/Gegenstand-Funktionen: je nach Client global (alt) oder in C_Spell/C_SpellBook/C_Item (neu, z. B. Forever)
 local function SpellKnownByID(id)
     if not id then return false end
-    if IsSpellKnown and IsSpellKnown(id) then return true end
+    if IsSpellKnown and IsSpellKnown(id, false) then return true end
     if C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(id) then return true end
     if IsPlayerSpell and IsPlayerSpell(id) then return true end
     return false

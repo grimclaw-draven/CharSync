@@ -1,0 +1,39 @@
+# Statische Prüfung bei jedem Push und Pull Request (gleiche Prüfung wie lokal: python -I tools/lint.py).
+# luacheck und LuaLS-Fehler blockieren; LuaLS-Warnungen und StyLua-Abweichungen erscheinen nur im Bericht.
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: luacheck installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua-check
+
+      - name: StyLua installieren
+        run: |
+          curl -sSL -o stylua.zip https://github.com/JohnnyMorganz/StyLua/releases/latest/download/stylua-linux-x86_64.zip
+          unzip -q stylua.zip -d "$HOME/bin" && rm stylua.zip
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Lua Language Server und WoW-API-Annotationen installieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api repos/LuaLS/lua-language-server/releases/latest --jq '.assets[] | select(.name | endswith("linux-x64.tar.gz")) | .browser_download_url')
+          mkdir -p "$HOME/luals" && curl -sSL "$url" | tar -xz -C "$HOME/luals"
+          echo "$HOME/luals/bin" >> "$GITHUB_PATH"
+          git clone --depth 1 https://github.com/Ketho/vscode-wow-api.git "$HOME/wow-api"
+          echo "WOW_API_ANNOTATIONS=$HOME/wow-api/Annotations/Core" >> "$GITHUB_ENV"
+
+      - name: Prüfen
+        run: python3 -I tools/lint.py
