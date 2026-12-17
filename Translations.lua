@@ -1,5 +1,5 @@
--- Generiert aus dev/l10n/*.json (gen_translations.py). Nicht von Hand bearbeiten.
--- Schlüssel ist der deutsche Text; Deutsch braucht keine Tabelle.
+-- Generated from dev/l10n/*.json (gen_translations.py). Do not edit by hand.
+-- The key is the German text; German needs no table.
 local _, CS = ...
 CS.TRANSLATIONS = CS.TRANSLATIONS or {}
 local T = CS.TRANSLATIONS

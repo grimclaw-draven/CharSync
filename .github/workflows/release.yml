@@ -1,7 +1,7 @@
-# Baut bei jedem Versions-Tag (z. B. 1.0.1) das Addon-ZIP, lädt es auf CurseForge hoch
-# (Secrets CF_API_KEY und CF_PROJECT_ID im Environment "Curse Forge") und legt es als GitHub-Release ab.
-#   CurseForge: kompletter Changelog in allen Sprachen untereinander
-#   GitHub:     nur Englisch, nur die neue Version, mit Links zu den anderen Sprachen
+# On every version tag (e.g. 1.0.1) builds the addon ZIP, uploads it to CurseForge
+# (secrets CF_API_KEY and CF_PROJECT_ID in the environment "Curse Forge") and publishes it as a GitHub release.
+#   CurseForge: complete changelog in all languages, one below the other
+#   GitHub:     English only, new version only, with links to the other languages
 name: Release
 
 on:
@@ -15,33 +15,33 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    environment: Curse Forge  # dort liegen die Secrets CF_API_KEY und CF_PROJECT_ID
+    environment: Curse Forge  # holds the secrets CF_API_KEY and CF_PROJECT_ID
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # Die .toc trägt die Version fest ein (das Spiel zeigt sie auch im Git-Ordner an); sie muss zum Tag passen
-      - name: Version in der .toc prüfen
+      # The .toc has the version hard-coded (the game shows it in the git folder too); it must match the tag
+      - name: Check version in the .toc
         run: |
-          grep -qx "## Version: ${{ github.ref_name }}" *.toc || { echo "::error::## Version in der .toc passt nicht zum Tag ${{ github.ref_name }}"; exit 1; }
+          grep -qx "## Version: ${{ github.ref_name }}" *.toc || { echo "::error::## Version in the .toc does not match the tag ${{ github.ref_name }}"; exit 1; }
 
-      # Fehlt der Abschnitt der neuen Version in einer Sprache, bricht der Release hier ab
-      - name: Changelog-Texte bauen
+      # If a language lacks the section for the new version, the release aborts here
+      - name: Build changelog texts
         run: |
           python3 tools/curseforge_text.py changelog "${{ github.ref_name }}" CHANGELOG-CurseForge.txt
           python3 tools/curseforge_text.py release-notes "${{ github.ref_name }}" RELEASE-NOTES.md
 
-      # Ohne GITHUB_OAUTH lädt der Packager nur zu CurseForge hoch; das GitHub-Release folgt im nächsten Schritt
-      - name: Paket bauen, CurseForge
+      # Without GITHUB_OAUTH the packager uploads to CurseForge only; the GitHub release follows in the next step
+      - name: Build package, CurseForge
         uses: BigWigsMods/packager@v2
         with:
-          # -n: Dateiname und Label nur mit der Versionsnummer (ohne den automatischen Zusatz "-forever")
+          # -n: file name and label with the version number only (without the automatic suffix "-forever")
           args: -n "{package-name}-{project-version}:{project-version}" ${{ secrets.CF_PROJECT_ID && format('-p {0}', secrets.CF_PROJECT_ID) || '' }}
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
 
-      - name: GitHub-Release
+      - name: GitHub release
         run: gh release create "${{ github.ref_name }}" .release/*.zip --title "${{ github.ref_name }}" --notes-file RELEASE-NOTES.md
         env:
           GH_TOKEN: ${{ github.token }}

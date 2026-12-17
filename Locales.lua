@@ -1,4 +1,4 @@
--- CharSync: Sprachen. Schlüssel ist der deutsche Text; fehlt eine Übersetzung, gilt Englisch, sonst der Schlüssel.
+-- CharSync: languages. The key is the German text; if a translation is missing, English applies, else the key.
 local _, CS = ...
 
 local locale = GetLocale and GetLocale() or "enUS"

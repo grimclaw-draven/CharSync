@@ -1,21 +1,21 @@
--- CharSync: accountweite Einstellungen verfolgen (Reiter „Accountweit“).
--- Accountweite Einstellungen (SavedVariables der Addons, accountweite WoW-Optionen) gelten sofort für alle Chars – es gibt
--- nichts zu übertragen, aber man will Änderungen zurücknehmen können. Dafür merkt sich CharSync einen Stand
--- (CharSyncDB.acctBase) und zeigt jede Abweichung davon: zurücksetzen (alter Wert) oder übernehmen (neuer Stand).
--- Verfolgt werden nur einfache Werte (Schalter, Zahlen, kurze Texte); große Listen und Datenfelder (Zeit, Zähler,
--- Verlauf, Cache …) werden übersprungen, damit nur echte Einstellungen erscheinen.
+-- CharSync: track account-wide settings ("Accountweit" tab).
+-- Account-wide settings (addon SavedVariables, account-wide WoW options) apply to all chars immediately – there is
+-- nothing to transfer, but you want to be able to undo changes. For that CharSync remembers a baseline
+-- (CharSyncDB.acctBase) and shows every deviation from it: reset (old value) or accept (new baseline).
+-- Only simple values are tracked (toggles, numbers, short texts); large lists and data fields (time, counters,
+-- history, cache …) are skipped so that only real settings show up.
 local ADDON, CS = ...
 local L = CS.L
 local ACC = {}
 CS.Account = ACC
 
 local SEP = "\001"
-local MAX_CHILDREN = 150 -- Tabellen mit mehr Einträgen sind Daten (Listen, Preise, Bestände), keine Einstellungen
+local MAX_CHILDREN = 150 -- tables with more entries are data (lists, prices, inventories), not settings
 local MAX_ARRAY = 30
 local MAX_DEPTH = 8
 local MAX_PER_SV = 4000
 local MAX_STRING = 120
--- Schlüssel, die nach Spieldaten statt nach Einstellungen aussehen (Kleinbuchstaben, Teil des Namens)
+-- keys that look like game data rather than settings (lowercase, part of the name)
 local NOISE = {
     "time",
     "date",
@@ -53,8 +53,8 @@ local NOISE = {
     "total",
 }
 
--- Arbeit in Häppchen: läuft die Aufnahme im Hintergrund (Coroutine), gibt sie nach STEP Schritten den Frame frei,
--- damit das Spiel nicht einfriert. Außerhalb einer Coroutine (Tests, ACC.sync) läuft alles am Stück.
+-- Work in chunks: when the capture runs in the background (coroutine), it yields the frame after STEP steps
+-- so the game does not freeze. Outside a coroutine (tests, ACC.sync) everything runs in one go.
 local STEP = 300
 local steps = 0
 local function Tick()
@@ -65,7 +65,7 @@ local function Tick()
     end
 end
 
--- Schlüssel, die bei fast allen Addons Daten pro Char/Realm enthalten (AceDB-Namensräume, Char-Listen)
+-- keys that hold per-char/realm data in almost all addons (AceDB namespaces, char lists)
 local PER_CHAR_KEYS = {
     char = true,
     chars = true,
@@ -93,7 +93,7 @@ end
 
 local function Secret(v) return issecretvalue and issecretvalue(v) or false end
 
--- Pfad-Teil kodieren: Zahlen und Texte unterscheidbar halten, damit sich der Wert wiederherstellen lässt
+-- encode a path part: keep numbers and strings distinguishable so the value can be restored
 local function Enc(k) return (type(k) == "number" and "#" or "$") .. tostring(k) end
 local function Dec(seg)
     local p, rest = seg:sub(1, 1), seg:sub(2)
@@ -108,16 +108,16 @@ local function Simple(v)
     return false
 end
 
--- Einstellung oder Daten? Einstellungen haben Namen als Schlüssel (showMinimapButton, fontSize). Daten sind nach IDs
--- geordnet: Zahlen, Item-/Quest-IDs, Char- und Realm-Namen, Links – oder es sind lange Listen von Einträgen.
+-- Setting or data? Settings have names as keys (showMinimapButton, fontSize). Data is keyed by IDs:
+-- numbers, item/quest IDs, char and realm names, links – or it is a long list of entries.
 local function IdLike(k)
     if type(k) == "number" then return true end
     if type(k) ~= "string" then return true end
     if k:find("^%-?%d") then return true end -- 12345, "12345", "1:2"
     if k:find("^%u%a+%-%d+%-%x+") then return true end -- GUIDs: "Player-6949-01188C11", "Creature-…"
-    if k:find(" %- ") or k:find("[|%[%]]") or k:find(":%d") or k:find("::", 1, true) then return true end -- "Name - Realm", "item:123", "Name::Realm", Links (ATT-Optionen wie "Auto:List" bleiben)
+    if k:find(" %- ") or k:find("[|%[%]]") or k:find(":%d") or k:find("::", 1, true) then return true end -- "Name - Realm", "item:123", "Name::Realm", links (ATT options like "Auto:List" stay)
     if #k > 40 then return true end
-    -- Daten eines Chars: Schlüssel mit dem eigenen Namen samt Realm („Name-Realm“) oder dem Realm-Namen
+    -- per-char data: key with the own name plus realm ("Name-Realm") or the realm name
     local me = UnitName and UnitName("player")
     if type(me) == "string" and me ~= "" and k:find(me .. "-", 1, true) then return true end
     local realm = GetRealmName and GetRealmName()
@@ -125,7 +125,7 @@ local function IdLike(k)
     return false
 end
 
--- Tabelle sieht nach Daten aus: viele Einträge mit ID-Schlüsseln oder viele gleichartige Unter-Einträge
+-- table looks like data: many entries with ID keys or many similar sub-entries
 local function LooksLikeData(t)
     if #t > MAX_ARRAY then return true end
     local n, ids, sub = 0, 0, 0
@@ -133,12 +133,12 @@ local function LooksLikeData(t)
         n = n + 1
         if IdLike(k) then ids = ids + 1 end
         if type(v) == "table" then sub = sub + 1 end
-        if n > 400 then return true end -- so viele Einträge hat keine Einstellungs-Tabelle
-        if n >= 60 and ids / n > 0.5 then return true end -- früh erkannt: nach IDs geordnet
+        if n > 400 then return true end -- no settings table has this many entries
+        if n >= 60 and ids / n > 0.5 then return true end -- detected early: keyed by IDs
         Tick()
     end
-    if n >= 12 and ids / n > 0.5 then return true end -- nach IDs geordnet
-    if sub > MAX_CHILDREN then return true end -- sehr viele Unter-Einträge (Datensätze)
+    if n >= 12 and ids / n > 0.5 then return true end -- keyed by IDs
+    if sub > MAX_CHILDREN then return true end -- very many sub-entries (records)
     return false
 end
 
@@ -149,12 +149,12 @@ local function Flatten(out, prefix, tbl, depth, budget)
     if budget.t > MAX_TABLES_PER_SV then
         budget.n = MAX_PER_SV
         return
-    end -- riesige Tabelle: hier aufhören
+    end -- huge table: stop here
     if LooksLikeData(tbl) then return end
     for k, v in pairs(tbl) do
         if budget.n >= MAX_PER_SV then return end
         Tick()
-        -- Zahlen-Schlüssel nur in kurzen Listen (z. B. Farben {r, g, b} als Liste), sonst sind es IDs (Berufe, Erfolge …)
+        -- numeric keys only in short lists (e.g. colors {r, g, b} as a list), otherwise they are IDs (professions, achievements …)
         local numData = type(k) == "number" and (#tbl == 0 or k > #tbl)
         if (type(k) == "string" or type(k) == "number") and not Noise(k) and not numData and not (type(v) == "table" and IdLike(k)) then
             local id = prefix .. SEP .. Enc(k)
@@ -169,10 +169,10 @@ local function Flatten(out, prefix, tbl, depth, budget)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Welche accountweiten SavedVariables gibt es? (aus den .toc-Angaben aller geladenen Addons)
+-- Which account-wide SavedVariables exist? (from the .toc entries of all loaded addons)
 ---------------------------------------------------------------------------------------------------
 local A = C_AddOns or {}
-local svInfo -- sv -> { addon = Name, title = Titel }
+local svInfo -- sv -> { addon = name, title = title }
 
 local function StripCodes(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
@@ -184,12 +184,12 @@ local function Meta(name, field)
     return nil
 end
 
--- Typische Namen gespeicherter Addon-Einstellungen (Ende des Namens, klein geschrieben)
+-- typical names of saved addon settings (end of the name, lowercase)
 local SV_SUFFIX = { "db", "settings", "config", "options", "vars", "variables", "sets", "profiles", "prefs", "saved", "conf" }
 
 local function LooksLikeSVName(name)
     local n = name:lower()
-    if n:find("^c_") or n:find("^enum") or n:find("char", 1, true) then return false end -- Blizzard-APIs, Daten pro Char
+    if n:find("^c_") or n:find("^enum") or n:find("char", 1, true) then return false end -- Blizzard APIs, per-char data
     for _, suf in ipairs(SV_SUFFIX) do
         if #n > #suf and n:sub(-#suf) == suf then return true end
     end
@@ -202,8 +202,8 @@ local function IsFrameTable(t)
     return ok and type(f) == "function"
 end
 
--- Gespeicherte Einstellungen enthalten nie Funktionen – Addon-Module und -Datenbanken schon.
--- Nur die ersten Einträge ansehen, das reicht und bleibt schnell.
+-- Saved settings never contain functions – addon modules and databases do.
+-- Looking at the first entries only is enough and stays fast.
 local function HasFunctions(t)
     local n = 0
     for _, v in pairs(t) do
@@ -214,7 +214,7 @@ local function HasFunctions(t)
     return false
 end
 
--- Addon-Titel zu einem Einstellungsnamen: das Addon, dessen Ordnername am Anfang steht (längster Treffer)
+-- addon title for a settings name: the addon whose folder name is at the start (longest match)
 local function TitleFor(sv, addons)
     local low, best, bestLen = sv:lower(), nil, 0
     for _, a in ipairs(addons) do
@@ -227,9 +227,9 @@ local function TitleFor(sv, addons)
     return best and best.title or sv, best and best.name or nil
 end
 
--- Welche accountweiten SavedVariables gibt es?
--- 1) Angabe „SavedVariables“ aus der .toc (manche Clients geben sie über GetAddOnMetadata nicht heraus)
--- 2) zusätzlich alle globalen Tabellen mit typischem Namen (…DB, …Config, …Settings, …_Sets, …SavedVariables)
+-- Which account-wide SavedVariables exist?
+-- 1) "SavedVariables" entry from the .toc (some clients do not return it via GetAddOnMetadata)
+-- 2) additionally all global tables with a typical name (…DB, …Config, …Settings, …_Sets, …SavedVariables)
 local svDirty = true
 function ACC.MarkDirty() svDirty = true end
 
@@ -266,14 +266,14 @@ function ACC.SavedVariables(fresh)
             and not HasFunctions(v)
         then
             local title, addon = TitleFor(k, addons)
-            svInfo[k] = { addon = addon, title = title } -- ohne passenden Addon-Namen steht der Tabellenname
+            svInfo[k] = { addon = addon, title = title } -- without a matching addon name the table name is shown
         end
     end
     return svInfo
 end
 
 ---------------------------------------------------------------------------------------------------
--- Aufnahme: Addon-Werte + accountweite WoW-Optionen
+-- Capture: addon values + account-wide WoW options
 ---------------------------------------------------------------------------------------------------
 local acctCVarNames
 local function AccountCVars(out)
@@ -312,7 +312,7 @@ local function DoCapture()
         end
     end
     AccountCVars(out)
-    -- Positionen aller verschobenen Fenster (WoW merkt sie pro Char): so lässt sich jedes Verschieben zurücknehmen
+    -- positions of all moved frames (WoW stores them per char): this way every move can be undone
     if CS.ScanPlacedFrames then
         local ok, frames = pcall(CS.ScanPlacedFrames)
         if ok and type(frames) == "table" then
@@ -332,14 +332,14 @@ local function Copy(t)
     return c
 end
 
-ACC.sync = false -- Tests: alles sofort statt im Hintergrund
-ACC.MAX_AGE = 20 -- Sekunden, bis eine Aufnahme als veraltet gilt
+ACC.sync = false -- tests: everything immediately instead of in the background
+ACC.MAX_AGE = 20 -- seconds until a capture counts as stale
 local cache, cacheAt = nil, -1000
 local job, waiters = nil, {}
 
 local function Now() return GetTime and GetTime() or 0 end
 
--- sofort aufnehmen (Tests, ausdrücklich frisch)
+-- capture immediately (tests, explicitly fresh)
 function ACC.Capture(fresh)
     if not fresh and cache and Now() - cacheAt < ACC.MAX_AGE then return cache end
     if fresh then ACC.SavedVariables(true) end
@@ -347,7 +347,7 @@ function ACC.Capture(fresh)
     return cache
 end
 
--- im Hintergrund aufnehmen; cb(out) wird gerufen, wenn fertig
+-- capture in the background; cb(out) is called when done
 function ACC.Request(cb)
     if cb then waiters[#waiters + 1] = cb end
     if ACC.sync or not (coroutine and C_Timer and C_Timer.After) then
@@ -386,7 +386,7 @@ end
 
 function ACC.Busy() return job ~= nil end
 
--- Fenster wird zum ersten Mal gezogen und war beim Einloggen nicht erfasst: Position davor als Stand nachtragen
+-- frame is dragged for the first time and was not captured at login: add the position before as baseline
 function ACC.NoteFrameBefore(name, p)
     local base = CS.db and CS.db.trackAccount and CS.db.acctBase
     if not (base and base.data and p) then return end
@@ -397,7 +397,7 @@ end
 function ACC.Invalidate() cacheAt = -1000 end
 
 ---------------------------------------------------------------------------------------------------
--- Stand merken, Abweichungen, zurücksetzen, übernehmen
+-- Remember baseline, deviations, reset, accept
 ---------------------------------------------------------------------------------------------------
 function ACC.Base() return CS.db and CS.db.acctBase end
 
@@ -414,7 +414,7 @@ function ACC.SaveBase(cb)
     end)
 end
 
--- erster Stand: beim Anhaken bzw. kurz nach dem Login
+-- first baseline: when the checkbox is ticked or shortly after login
 function ACC.EnsureBase()
     if CS.db and not CS.db.acctBase then ACC.SaveBase() end
 end
@@ -427,7 +427,7 @@ local function Split(id)
     return parts
 end
 
--- Wert in die Addon-Tabelle zurückschreiben (fehlende Zwischentabellen anlegen; nil löscht den Schlüssel)
+-- write the value back into the addon table (create missing intermediate tables; nil deletes the key)
 local function WriteValue(id, value)
     local parts = Split(id)
     if parts[1] == "cvar" then
@@ -438,7 +438,7 @@ local function WriteValue(id, value)
         local f = _G[parts[2]]
         if type(f) ~= "table" or not f.SetPoint then error(L["Fenster nicht gefunden"]) end
         if value == nil then
-            if f.SetUserPlaced then f:SetUserPlaced(false) end -- vorher nie verschoben: Standardposition nach Neuladen
+            if f.SetUserPlaced then f:SetUserPlaced(false) end -- never moved before: default position after reload
             return
         end
         local point, rel, relPoint, x, y = tostring(value):match("^(.-)|(.-)|(.-)|(.-)|(.-)$")
@@ -472,10 +472,10 @@ local function WriteValue(id, value)
     end
 end
 
--- Sofort anwenden: Addons lesen ihre Einstellungen oft nur beim Laden. Für bekannte Fälle stößt CharSync das Addon
--- direkt an; sonst bleibt der Hinweis auf ein Neuladen. Jeder Eintrag gibt true zurück, wenn er den Wert angewendet hat.
+-- Apply immediately: addons often read their settings only on load. For known cases CharSync pokes the addon
+-- directly; otherwise the reload hint stays. Each entry returns true if it applied the value.
 local LIVE = {
-    -- Minimap-Icons aller Addons, die die Bibliothek LibDBIcon nutzen: Position/Sichtbarkeit neu setzen
+    -- minimap icons of all addons using the LibDBIcon library: set position/visibility again
     function(parts)
         local key = Dec(parts[#parts])
         if key ~= "minimapPos" and key ~= "hide" then return false end
@@ -486,9 +486,9 @@ local LIVE = {
         end
         return true
     end,
-    -- WoW-Optionen wirken sofort
+    -- WoW options take effect immediately
     function(parts) return parts[1] == "cvar" end,
-    -- Fensterpositionen werden direkt gesetzt
+    -- frame positions are set directly
     function(parts) return parts[1] == "frame" end,
 }
 
@@ -518,7 +518,7 @@ local function Show(v, id)
     return tostring(v)
 end
 
--- Anzeige: Addon-Titel und lesbarer Pfad (Profilebenen von AceDB weglassen)
+-- display: addon title and readable path (omit AceDB profile levels)
 local function Describe(id)
     local parts = Split(id)
     if parts[1] == "cvar" then
@@ -535,7 +535,7 @@ local function Describe(id)
     local group = info and info.title or sv
     local segs = {}
     local i = 3
-    if Dec(parts[3] or "") == "profiles" and parts[4] then i = 5 end -- AceDB: profiles › <Profil> › …
+    if Dec(parts[3] or "") == "profiles" and parts[4] then i = 5 end -- AceDB: profiles › <profile> › …
     for j = i, #parts do
         local k = Dec(parts[j])
         segs[#segs + 1] = type(k) == "number" and ("[" .. k .. "]") or tostring(k)
@@ -570,7 +570,7 @@ function ACC.Diff()
         ids[#ids + 1] = id
         seen[id] = true
     end
-    -- Tabellen, die es beim Einloggen schon gab (alle Vorfahren der gemerkten Einträge)
+    -- tables that already existed at login (all ancestors of the remembered entries)
     local existed = {}
     for id in pairs(base.data) do
         local p = id
@@ -584,7 +584,7 @@ function ACC.Diff()
     for id in pairs(now) do
         if not seen[id] then ids[#ids + 1] = id end
     end
-    -- neu angelegte Untertabellen: oberste neue Tabelle je Eintrag und wie viele Werte darin stecken
+    -- newly created subtables: topmost new table per entry and how many values it holds
     local function Parent(x) return x:match("^(.*)" .. SEP .. "[^" .. SEP .. "]*$") end
     local function FreshTop(id)
         local top, p = nil, Parent(id)
@@ -605,12 +605,12 @@ function ACC.Diff()
         local old, cur = base.data[id], now[id]
         if id:find("^frame" .. SEP) and (CS.IsPooledName(Split(id)[2]) or CS.SkipFrameName(Split(id)[2] or "")) then
             old, cur = nil, nil
-        end -- Markierungen: nie zeigen
-        -- ganzer neuer Datensatz (z. B. ATT legt beim Verschieben ein Fenster mit Hintergrund, Farben … an): kein Rauschen.
-        -- Kleine neue Tabellen (z. B. eine Position {x, y}) bleiben sichtbar und zurücksetzbar.
+        end -- markers: never show
+        -- whole new record (e.g. ATT creates a window with background, colors … when moved): no noise.
+        -- Small new tables (e.g. a position {x, y}) stay visible and resettable.
         local top = old == nil and not id:find("^frame" .. SEP) and FreshTop(id) or nil
         local freshTable = top ~= nil and (freshCount[top] or 0) > 6
-        -- Minimap-Icons: gleicher Winkel = gleiche Stelle (der Abstand zur Mitte hängt nur an der Minimap-Größe)
+        -- minimap icons: same angle = same spot (the distance to the center depends only on the minimap size)
         if old ~= nil and cur ~= nil and id:find("^frame" .. SEP) and CS.IconAngle then
             local a, b = CS.IconAngle(tostring(old)), CS.IconAngle(tostring(cur))
             if a and b and CS.SameAngle(a, b) then old = cur end
@@ -640,9 +640,9 @@ end
 
 local function ReloadHint() StaticPopup_Show("CHARSYNC_RELOAD") end
 
--- Zugehörige Fenster/Icons eines Addon-Werts: alle Fenster-Einträge, deren Name mit demselben Wort beginnt wie die
--- Einstellungs-Tabelle des Addons (z. B. Tabelle „XyzDB“ -> Fenster „XyzMinimapButton“, „XyzMainFrame“).
--- Viele Addons lesen ihre gespeicherte Position nur beim Laden; das Fenster selbst mitzusetzen macht es sofort sichtbar.
+-- Related frames/icons of an addon value: all frame entries whose name starts with the same word as the
+-- addon's settings table (e.g. table "XyzDB" -> frames "XyzMinimapButton", "XyzMainFrame").
+-- Many addons read their saved position only on load; setting the frame itself too makes it visible immediately.
 local SV_STRIP =
     { "savedvariables", "settings", "config", "options", "profiles", "variables", "_sets", "sets", "vars", "prefs", "saved", "conf", "db" }
 local function SVStem(sv)
@@ -657,9 +657,9 @@ local function SVStem(sv)
     return s
 end
 
--- Gespeicherter Winkel eines Minimap-Icons in den Addon-Einstellungen: Einstellungs-Tabelle, deren Stamm wie der
--- Icon-Name beginnt (XyzDB -> XyzMinimapButton), darin Zahlen namens angle/minimapPos unter einem „minimap“-Pfad.
--- Viele Addons lesen diesen Winkel nur beim Laden – ohne ihn mitzuschreiben, gälte ein Zurücksetzen nur bis zum Neuladen.
+-- Saved angle of a minimap icon in the addon settings: settings table whose stem matches the start of the
+-- icon name (XyzDB -> XyzMinimapButton), in it numbers named angle/minimapPos under a "minimap" path.
+-- Many addons read this angle only on load – without writing it too, a reset would only last until the next reload.
 local ANGLE_KEYS = { angle = true, minimappos = true, minimapangle = true, pos = true, position = true, degree = true, degrees = true }
 function ACC.WriteIconAngle(frameName, deg)
     if type(frameName) ~= "string" then return 0 end
@@ -692,7 +692,7 @@ function ACC.WriteIconAngle(frameName, deg)
     return n
 end
 
--- nur Werte, die nach Position aussehen (sonst würde z. B. ein Sound-Schalter das verschobene Icon mit zurücksetzen)
+-- only values that look like a position (otherwise e.g. a sound toggle would also reset the moved icon)
 local POS_WORDS = { "pos", "angle", "point", "anchor", "minimap", "offset" }
 local function LooksLikePosition(parts)
     for i = 3, #parts do
@@ -733,7 +733,7 @@ function ACC.Reset(item, quiet, noLinked)
         return false
     end
     local live = ApplyLive(item.id)
-    -- zugehörige Fenster/Icons gleich mit zurücksetzen: dann ist die Änderung sofort zu sehen
+    -- reset related frames/icons too: then the change is visible immediately
     for _, fr in ipairs(linked) do
         if pcall(WriteValue, fr.id, fr.oldValue) then
             if cache then cache[fr.id] = fr.oldValue end
@@ -753,7 +753,7 @@ function ACC.Accept(item)
     base.data[item.id] = item.curValue
 end
 
--- mehrere Einstellungen zurücksetzen (alle oder nur ausgewählte)
+-- reset several settings (all or only selected ones)
 function ACC.ResetItems(list)
     local n, needReload = 0, false
     for _, it in ipairs(list or {}) do

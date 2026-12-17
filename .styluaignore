@@ -1,4 +1,4 @@
-# Entwicklungsordner und fremde Bibliotheken nicht formatieren
+# do not format the development folder and third-party libraries
 dev/
 libs/
 Libs/

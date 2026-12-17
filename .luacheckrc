@@ -1,10 +1,10 @@
--- luacheck-Einstellungen für CharSync (WoW-Addon, Lua 5.1). Aufruf: python -I tools/lint.py
+-- luacheck settings for CharSync (WoW addon, Lua 5.1). Run: python -I tools/lint.py
 std = "lua51"
--- Zeilenlänge prüft StyLua (column_width = 140, bricht Code um); übrig bleiben nur Zeilen aus einem einzigen langen Text
--- (Übersetzungsschlüssel), die sich nicht umbrechen lassen
+-- Line length is checked by StyLua (column_width = 140, wraps code); only lines consisting of a single long string
+-- (translation keys) remain, which cannot be wrapped
 max_line_length = false
 codes = true
--- Entwicklungsordner und fremde Bibliotheken nicht prüfen
+-- do not check the development folder and third-party libraries
 exclude_files = {
     ".github/**",
     ".vscode/**",
@@ -13,7 +13,7 @@ exclude_files = {
     "libs/**",
     "tools/**",
 }
--- eigene globale Namen (gespeicherte Variablen, Slash-Befehle); alles andere muss local sein
+-- own global names (saved variables, slash commands); everything else must be local
 globals = {
     "CharSyncCharDB",
     "CharSyncDB",
@@ -22,7 +22,7 @@ globals = {
     "SlashCmdList",
     "StaticPopupDialogs",
 }
--- Spiel-API und Namen anderer Addons, die nur gelesen werden. Neue WoW-Funktion: hier eintragen.
+-- game API and names of other addons that are only read. New WoW function: add it here.
 read_globals = {
     "CUSTOM_CLASS_COLORS",
     "C_AddOns",

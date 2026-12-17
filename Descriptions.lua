@@ -1,4 +1,4 @@
--- CharSync: Klartext zu den Einstellungen – Name, was die Änderung bewirkt und wie der Wert lesbar angezeigt wird.
+-- CharSync: plain-text info on the settings – name, what the change does and how the value is shown readably.
 local _, CS = ...
 local L = CS.L
 
@@ -19,7 +19,7 @@ local function Number(fmt)
     end
 end
 
--- Zusätzliche Aktionsleisten: Bitmaske
+-- additional action bars: bitmask
 local BAR_BITS = {
     { 1, "Leiste 2 (unten links)" },
     { 2, "Leiste 3 (unten rechts)" },
@@ -39,7 +39,7 @@ local function Bars(v)
     return table.concat(out, ", ")
 end
 
--- Interface-Optionen, die WoW pro Charakter speichert
+-- interface options that WoW stores per character
 CS.CVAR_INFO = {
     enableMultiActionBars = {
         name = "Zusätzliche Aktionsleisten",
@@ -127,7 +127,7 @@ CS.CVAR_INFO = {
     },
 }
 
--- Name einer CVar: eigene Beschreibung, sonst der Name aus den Blizzard-Optionen, sonst die CVar selbst
+-- name of a CVar: own description, otherwise the name from the Blizzard options, otherwise the CVar itself
 function CS.CVarLabel(name)
     local info = CS.CVAR_INFO[name]
     if info then return L[info.name] end
@@ -147,7 +147,7 @@ function CS.CVarDesc(name)
     return L["WoW-Einstellung, die pro Charakter gespeichert wird (CVar „%s“). Zu ihr ist keine Beschreibung hinterlegt."]:format(name)
 end
 
--- Nur die Teile, die sich unterscheiden (bei Listen wie den Aktionsleisten interessiert nur, was anders ist)
+-- only the parts that differ (for lists like the action bars only the differences matter)
 function CS.CVarDiffValues(name, cur, want)
     if name == "enableMultiActionBars" then
         local a, b = tonumber(cur) or 0, tonumber(want) or 0
@@ -164,7 +164,7 @@ function CS.CVarDiffValues(name, cur, want)
     return CS.CVarValue(name, cur), CS.CVarValue(name, want)
 end
 
--- Was „Übernehmen“ bei dieser Option konkret tut
+-- what "Übernehmen" actually does for this option
 function CS.CVarEffect(name, cur, want)
     if name == "enableMultiActionBars" then
         local a, b = tonumber(cur) or 0, tonumber(want) or 0

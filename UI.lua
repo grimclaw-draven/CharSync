@@ -1,9 +1,9 @@
--- CharSync: Fenster (/charsync) mit Vorher-Nachher-Vergleich je Einstellung und Eintrag unter Optionen > AddOns.
+-- CharSync: window (/charsync) with before/after comparison per setting and an entry under Options > AddOns.
 local _, CS = ...
 local L = CS.L
 local UI = {}
 CS.UI = UI
--- Standard: zugeklappt (nur Überschriften); aufgeklappt bleibt, was der Spieler aufgeklappt hat
+-- default: collapsed (headers only); what the player expanded stays expanded
 local function Collapsed(key) return CS.db.collapsed[key] ~= false end
 local function Mark(key) return Collapsed(key) and "|cffffd100[+]|r " or "|cffffd100[–]|r " end
 local function Resettable(it) return not it.excl and (it.acct or it.undo or CS.IsOwn(it)) end
@@ -21,7 +21,7 @@ local function SetItemOn(it, v)
         CS.SetChecked(it, v)
     end
 end
--- Haken in der Überschrift eines Abschnitts: hakt alles darin an bzw. ab
+-- checkbox in a section header: ticks or unticks everything in it
 local function HeaderCheck(r, list, indent)
     indent = indent or 0
     local sel = {}
@@ -50,10 +50,10 @@ local function HeaderCheck(r, list, indent)
     r.check:Show()
     r.header:SetPoint("BOTTOMLEFT", 28 + indent, 4)
 end
-UI.resetSel = {} -- angehakte zurücksetzbare Einträge (Änderungen seit der Vorlage, letzte Übernahme, accountweit; nur für die Sitzung)
+UI.resetSel = {} -- ticked resettable entries (changes since the template, last apply, account-wide; session only)
 
 local WIDTH, HEIGHT, LEFT_W = 900, 664, 270
-local MIN_W, MIN_H = 760, 644 -- rechts passen so auch im Prüfmodus alle drei Knöpfe nebeneinander
+local MIN_W, MIN_H = 760, 644 -- this way all three buttons on the right fit side by side even in review mode
 local ROW_H, HEAD_H = 50, 24
 local window, content
 local rows = {}
@@ -96,7 +96,7 @@ local function MakeButton(parent, text, w, onClick)
     return b
 end
 
--- Makro mit Symbol und vollständigem Text für den Tooltip
+-- macro with icon and full body for the tooltip
 local function MacroBlock(lines, title, m, color)
     lines[#lines + 1] = " "
     if not m then
@@ -117,7 +117,7 @@ local function MacroLines(lines, it, own)
     if not cur and not tpl then return end
     local same = cur and tpl and cur.body == tpl.body and tostring(cur.icon) == tostring(tpl.icon)
     if same or not (cur and tpl) then
-        -- gleich oder nur auf einer Seite: Inhalt einmal zeigen (welche Seite, steht schon in „Vorlage/Jetzt“ darüber)
+        -- equal or only on one side: show the content once (which side is already stated in "Vorlage/Jetzt" above)
         MacroBlock(lines, L["Makro-Text:"], cur or tpl, "|cffffffff")
     elseif own then
         MacroBlock(lines, L["In der Vorlage:"], tpl, "|cffffffff")
@@ -128,7 +128,7 @@ local function MacroLines(lines, it, own)
     end
 end
 
--- Tooltip einer Abweichung: was sie bewirkt, vorher/nachher, Einzelheiten
+-- tooltip of a deviation: what it does, before/after, details
 local function ItemTooltip(it)
     local lines = {}
     if it.excl then
@@ -166,7 +166,7 @@ local function ItemTooltip(it)
         return lines
     end
     if CS.IsOwn(it) then
-        -- Vorlage-Char: Änderung seit dem Speichern der Vorlage
+        -- template char: change since the template was saved
         lines[#lines + 1] =
             L["Seit dem Speichern der Vorlage geändert. Mit „Vorlage aktualisieren“ geht diese Änderung an die anderen Chars."]
         lines[#lines + 1] = " "
@@ -239,7 +239,7 @@ local function GetRow(i)
     r.info:SetSize(16, 16)
     r.info:SetPoint("TOPRIGHT", -4, -6)
     r.info:SetTexture("Interface\\FriendsFrame\\InformationIcon")
-    -- Knöpfe je Zeile (Vorlage-Char: „In Vorlage“/„Zurücksetzen“, Rückgängig-Liste: „Rückgängig“)
+    -- buttons per row (template char: "In Vorlage"/"Zurücksetzen", undo list: "Rückgängig")
     r.btn2 = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
     r.btn2:SetSize(100, 20)
     r.btn2:SetPoint("RIGHT", r, "RIGHT", -24, 0)
@@ -248,7 +248,7 @@ local function GetRow(i)
     r.btn1:SetPoint("RIGHT", r.btn2, "LEFT", -4, 0)
     r.btn1:Hide()
     r.btn2:Hide()
-    -- Einrückung (Einträge unter einer Addon-Gruppe): Haken, Text und Hintergrund nach rechts
+    -- indentation (entries under an addon group): checkbox, text and background shifted right
     r.indent = 0
     function r.SetIndent(n)
         r.indent = n or 0
@@ -258,7 +258,7 @@ local function GetRow(i)
         r.bg:SetPoint("TOPLEFT", r.indent, 0)
         r.bg:SetPoint("BOTTOMRIGHT")
     end
-    -- Platz rechts für Knöpfe frei halten
+    -- keep space free on the right for buttons
     function r.SetRightInset(off)
         for _, fs in ipairs({ r.label, r.value, r.desc }) do
             fs:ClearAllPoints()
@@ -273,7 +273,7 @@ local function GetRow(i)
     r.header = r:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     r.header:SetPoint("BOTTOMLEFT", 4, 4)
     r.header:SetWordWrap(false)
-    -- Auswahl-Knöpfe der Zurücksetzen-Leiste (links)
+    -- selection buttons of the reset bar (left)
     r.sel1 = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
     r.sel1:SetSize(110, 20)
     r.sel1:SetPoint("BOTTOMLEFT", 2, 2)
@@ -365,7 +365,7 @@ end
 function UI.Build()
     if window then return end
     window = CreateFrame("Frame", "CharSyncFrame", UIParent, "BasicFrameTemplateWithInset")
-    -- Größe: nie größer als der Bildschirm (eine zu große gespeicherte Größe wird gekürzt)
+    -- size: never larger than the screen (a saved size that is too large gets trimmed)
     local function MaxW() return math.max(MIN_W, math.floor((UIParent:GetWidth() or 1600) - 40)) end
     local function MaxH() return math.max(MIN_H, math.floor((UIParent:GetHeight() or 900) - 40)) end
     local size = type(CS.db.window) == "table" and CS.db.window or {}
@@ -397,15 +397,15 @@ function UI.Build()
     end
     grip:SetScript("OnMouseDown", function(_, button)
         if button ~= "LeftButton" then return end
-        -- vorher oben links festmachen: von der Mitte aus verankert wächst das Fenster in beide Richtungen,
-        -- stößt oben an den Bildschirmrand und springt dann auf volle Höhe
+        -- anchor at the top left first: anchored from the center the window grows in both directions,
+        -- hits the top screen edge and then jumps to full height
         local left, top = window:GetLeft(), window:GetTop()
         if left and top then
             window:ClearAllPoints()
             window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
         end
-        -- höchstens bis zum Bildschirmrand unten/rechts: größer würde das Am-Rand-Festhalten (ClampedToScreen) das
-        -- Fenster nach oben schieben, während es weiter wächst – es spränge auf volle Höhe
+        -- at most up to the bottom/right screen edge: larger, the edge clamping (ClampedToScreen) would push the
+        -- window up while it keeps growing – it would jump to full height
         local maxW = math.max(MIN_W, math.floor((UIParent:GetWidth() or 1600) - (left or 0) - 8))
         local maxH = math.max(MIN_H, math.floor((top or 900) - 8))
         if window.SetResizeBounds then
@@ -423,8 +423,8 @@ function UI.Build()
     window:SetScript("OnSizeChanged", function() UI.Relayout() end)
     window:SetPoint("CENTER")
     window:SetFrameStrata("HIGH")
-    -- eigenes Fenster: kommt beim Öffnen und Anklicken nach vorn (sonst zeichnet WoW gleich hohe Fenster anderer Addons,
-    -- durcheinander) und hat einen deckenden Hintergrund
+    -- own window: comes to the front on open and click (otherwise WoW draws same-level windows of other addons
+    -- jumbled together) and has an opaque background
     window:SetToplevel(true)
     window:SetFrameLevel(20)
     local solid = window:CreateTexture(nil, "BACKGROUND", nil, -8)
@@ -439,7 +439,7 @@ function UI.Build()
     window:SetScript("OnDragStop", window.StopMovingOrSizing)
     window:Hide()
     tinsert(UISpecialFrames, "CharSyncFrame")
-    -- X-Knopf: direkt schließen statt über HideUIPanel (das kann im Kampf blockiert werden)
+    -- X button: close directly instead of via HideUIPanel (that can be blocked in combat)
     local close = window.CloseButton or _G["CharSyncFrameCloseButton"]
     if type(close) == "table" and close.SetScript then close:SetScript("OnClick", function() window:Hide() end) end
 
@@ -450,7 +450,7 @@ function UI.Build()
     end
     title:SetText(L["CharSync – Einstellungen auf alle Chars übertragen"])
 
-    -- Hinweis bei neuer Vorlage
+    -- hint on a new template
     window.banner = window:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     window.banner:SetPoint("TOPLEFT", 16, -32)
     window.banner:SetPoint("RIGHT", window, "RIGHT", -210, 0)
@@ -465,7 +465,7 @@ function UI.Build()
     window.info2:SetPoint("RIGHT", window, "RIGHT", -16, 0)
     window.info2:SetJustifyH("LEFT")
 
-    -- linke Spalte: Vorlagen speichern, Optionen, Bereiche
+    -- left column: save templates, options, sections
     local y = -96
     window.save = MakeButton(window, L["Als allgemeine Vorlage speichern"], LEFT_W - 20, function()
         CS.SaveAll()
@@ -533,7 +533,7 @@ function UI.Build()
     end)
     y = y - 34
 
-    -- oben rechts in der Ecke: Minimap-Icon (Beschriftung links vom Häkchen)
+    -- top right corner: minimap icon (label left of the checkbox)
     window.minimap =
         MakeCheck(window, L["Minimap-Icon anzeigen"], L["Zeigt das CharSync-Icon an der Minimap. Ein Klick darauf öffnet dieses Fenster."])
     window.minimap:SetPoint("TOPRIGHT", -12, -28)
@@ -584,7 +584,7 @@ function UI.Build()
         UI.Refresh()
     end)
 
-    -- rechte Spalte: Vergleich
+    -- right column: comparison
     local x = LEFT_W + 6
     local h2 = window:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     h2:SetPoint("TOPLEFT", x, -96)
@@ -593,7 +593,7 @@ function UI.Build()
     window.count:SetPoint("TOPRIGHT", -36, -100)
     window.count:SetJustifyH("RIGHT")
     window.count:SetWordWrap(false)
-    -- Überschrift endet vor dem Zähler (wird bei wenig Platz abgeschnitten statt überlagert)
+    -- header ends before the counter (truncated instead of overlapped when space is short)
     h2:SetPoint("RIGHT", window.count, "LEFT", -10, 0)
     h2:SetJustifyH("LEFT")
     h2:SetWordWrap(false)
@@ -611,14 +611,14 @@ function UI.Build()
     window.empty:SetPoint("RIGHT", scroll, "RIGHT", -6, 0)
     window.empty:SetJustifyH("LEFT")
 
-    -- „Alle anhaken“ wirkt accountweit: alle Bereiche an, alle Abwahlen zurück – auch die von anderen Chars
+    -- "Alle anhaken" acts account-wide: all sections on, all deselections reset – including those of other chars
     window.all = MakeButton(window, L["Alle anhaken"], 110, function()
         for _, it in ipairs(UI.resettable or {}) do
             UI.resetSel[it.key] = true
         end
         UI.Refresh()
     end)
-    window.all:SetPoint("BOTTOMLEFT", 14, 12) -- links unter den Bereichen: kann nie mit den Knöpfen rechts überlappen
+    window.all:SetPoint("BOTTOMLEFT", 14, 12) -- left below the sections: can never overlap with the buttons on the right
     Tip(window.all, L["Alle anhaken"], L["Hakt alles in der Liste an. Abgewählte Einstellungen bleiben abgewählt."])
     window.none = MakeButton(window, L["Keine"], 80, function()
         for _, it in ipairs(CS.ComputeDiff()) do
@@ -634,13 +634,13 @@ function UI.Build()
 
     window.apply = MakeButton(window, L["Angehakte übernehmen"], 190, function()
         reviewMode = false
-        -- angehakte Änderungen behalten (accountweit -> neuer Stand, Vorlage-Char -> in die Vorlage) …
+        -- keep ticked changes (account-wide -> new baseline, template char -> into the template) …
         local keep = {}
         for _, it in ipairs(UI.resettable or {}) do
             if UI.resetSel[it.key] then keep[#keep + 1] = it end
         end
         if #keep > 0 then UI.AcceptBatch(keep) end
-        -- … und angehakte Abweichungen anderer Chars aus der Vorlage übernehmen
+        -- … and apply ticked deviations of other chars from the template
         if #CS.SelectedDiff() > 0 then CS.ApplyNow() end
     end)
     Tip(
@@ -648,7 +648,7 @@ function UI.Build()
         L["Angehakte übernehmen"],
         L["Übernimmt alles Angehakte: Abweichungen zur Vorlage werden übernommen, accountweite Einstellungen werden der neue Stand, Änderungen seit der Vorlage gehen in die Vorlage."]
     )
-    -- Position folgt unten (rechte Spalte „Alle …“, links daneben „Angehakte / Ausgewählte …“)
+    -- position follows below (right column "Alle …", left of it "Angehakte / Ausgewählte …")
     window.applyAll = MakeButton(window, L["Alle übernehmen"], 150, function()
         reviewMode = false
         UI.AcceptBatch(UI.resettable or {}, true)
@@ -662,7 +662,7 @@ function UI.Build()
         L["Übernimmt alles in der Liste: Abweichungen zur Vorlage (außer nie zu synchronisierenden), accountweite Einstellungen als neuen Stand, Änderungen seit der Vorlage in die Vorlage."]
     )
     window.resetAll = MakeButton(window, L["Alle zurücksetzen"], 150, function() UI.ResetBatch(UI.resettable or {}) end)
-    -- Spalten: „Alle …“ über „Alle …“, „Ausgewählte …“ über „Angehakte …“ (gleich breit)
+    -- columns: "Alle …" above "Alle …", "Ausgewählte …" above "Angehakte …" (same width)
     Tip(
         window.resetAll,
         L["Alle zurücksetzen"],
@@ -738,7 +738,7 @@ function UI.Refresh()
     window.later:SetShown(reviewMode)
     window.skip:SetShown(reviewMode)
 
-    -- links ausgeschaltete Bereiche: rechts versteckt und von allen Sammel-Knöpfen ausgenommen
+    -- sections switched off on the left: hidden on the right and excluded from all bulk buttons
     local items = {}
     for _, it in ipairs(CS.ComputeDiff()) do
         if db.modules[it.module] then items[#items + 1] = it end
@@ -757,7 +757,7 @@ function UI.Refresh()
         local d = CS.Account.Diff()
         if not d or not CS.Account.Base() then acctLoading = true end
         acctItems = d or {}
-        -- Fenster, die oben im Bereich „Fensterpositionen“ schon stehen, accountweit nicht noch einmal zeigen
+        -- frames already listed above in the "Fensterpositionen" section are not shown again account-wide
         local inFrames = {}
         for _, it in ipairs(items) do
             local n = it.module == "frames" and it.key:match("^frames:(.*)$")
@@ -776,7 +776,7 @@ function UI.Refresh()
     for _, it in ipairs(CS.UndoDiff()) do
         if not it.module or db.modules[it.module] then undoItems[#undoItems + 1] = it end
     end
-    -- alles, was sich zurücksetzen lässt, in Anzeige-Reihenfolge
+    -- everything that can be reset, in display order
     local resettable = {}
     for _, it in ipairs(undoItems) do
         resettable[#resettable + 1] = it
@@ -822,7 +822,7 @@ function UI.Refresh()
     content:SetWidth(width)
     local y, idx, selected, own = 0, 0, 0, 0
 
-    -- Letzte Übernahme: jede Änderung einzeln oder alle rückgängig machen
+    -- last apply: undo each change individually or all of them
     if #undoItems > 0 then
         idx = idx + 1
         local h = GetRow(idx)
@@ -934,7 +934,7 @@ function UI.Refresh()
                 row.btn1:Hide()
                 row.btn2:Hide()
                 if it.isError then
-                    -- Fehler des Bereichs: Meldung zeigen, keine Knöpfe
+                    -- section error: show the message, no buttons
                     row.check:Hide()
                     row.label:SetText(it.label)
                     row.label:SetTextColor(1, 0.4, 0.4)
@@ -942,7 +942,7 @@ function UI.Refresh()
                     row.desc:SetText("|cffff6060" .. tostring(it.blocked) .. "|r")
                     row.SetRightInset(24)
                 elseif CS.IsOwn(it) then
-                    -- Vorlage-Char: Änderung seit dem Speichern, kein Haken, dafür je Änderung „In Vorlage“ / „Zurücksetzen“
+                    -- template char: change since saving, no checkbox, instead per change "In Vorlage" / "Zurücksetzen"
                     own = own + 1
                     row.check:Show()
                     row.check:SetEnabled(not it.blocked)
@@ -1003,7 +1003,7 @@ function UI.Refresh()
             end
         end
     end
-    -- Accountweite Einstellungen (nur wenn angehakt): Änderungen seit dem Einloggen
+    -- account-wide settings (only when ticked): changes since login
     if db.trackAccount then
         local loading = acctLoading
         local base = CS.Account.Base()
@@ -1091,7 +1091,7 @@ function UI.Refresh()
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", 0, -y)
                     row.item = it
-                    row.SetIndent(32) -- unter der Addon-Gruppe eingerückt (eine Stufe tiefer als deren Haken)
+                    row.SetIndent(32) -- indented under the addon group (one level deeper than its checkbox)
                     row.header:Hide()
                     row.hbtn:Hide()
                     row.check:Show()
@@ -1131,7 +1131,7 @@ function UI.Refresh()
             end
         end
     end
-    -- Abgewählt: alles, was nie synchronisiert/verfolgt wird und gerade nicht oben in der Liste steht – Haken holt es zurück
+    -- deselected: everything that is never synced/tracked and is not currently listed above – the checkbox brings it back
     local shown = {}
     for _, it in ipairs(items) do
         shown[it.key] = true
@@ -1202,7 +1202,7 @@ function UI.Refresh()
     end
     content:SetHeight(math.max(1, y))
 
-    -- Zähler unabhängig vom Auf-/Zuklappen
+    -- counter independent of expanding/collapsing
     own, selected = 0, 0
     for _, it in ipairs(items) do
         if not it.isError then
@@ -1246,7 +1246,7 @@ function UI.Refresh()
     window.excludedCount:SetText(excluded > 0 and L["%d Einstellung(en) abgewählt"]:format(excluded) or "")
 end
 
--- mehrere Änderungen auf einmal behalten: accountweit -> neuer Stand, Vorlage-Char -> in die Vorlage
+-- keep several changes at once: account-wide -> new baseline, template char -> into the template
 function UI.AcceptBatch(list, all)
     local n = 0
     if all and CS.cdb.undo then CS.cdb.undo = nil end
@@ -1269,7 +1269,7 @@ function UI.AcceptBatch(list, all)
     UI.Refresh()
 end
 
--- mehrere Änderungen auf einmal zurücksetzen (gemischt: Vorlage-Char, letzte Übernahme, accountweit)
+-- reset several changes at once (mixed: template char, last apply, account-wide)
 function UI.ResetBatch(list)
     if InCombatLockdown() then
         CS.Print(L["Im Kampf nicht möglich."])
@@ -1302,7 +1302,7 @@ function UI.Show()
     CS.MigrateKeys()
     UI.Build()
     if CS.InvalidateFrames then CS.InvalidateFrames() end
-    if CS.Account and CS.db.trackAccount then CS.Account.Invalidate() end -- frisch lesen; bis dahin der letzte Stand
+    if CS.Account and CS.db.trackAccount then CS.Account.Invalidate() end -- read fresh; until then the last state
     window:Show()
     UI.Refresh()
 end
@@ -1321,7 +1321,7 @@ function UI.Toggle()
     end
 end
 
--- Eintrag unter Optionen > AddOns
+-- entry under Options > AddOns
 function UI.RegisterSettings()
     local panel = CreateFrame("Frame")
     panel.name = "CharSync"
@@ -1349,11 +1349,11 @@ function UI.RegisterSettings()
         InterfaceOptions_AddCategory(panel)
     end
 end
-UI.TooltipLines = ItemTooltip -- für die Tests
+UI.TooltipLines = ItemTooltip -- for the tests
 
 ---------------------------------------------------------------------------------------------------
--- Minimap-Icon: über LibDBIcon, wenn ein anderes Addon es mitbringt (dann sammeln Button-Taschen wie die von
--- Addons für Minimap-Knöpfe es mit ein), sonst ein eigener Knopf.
+-- Minimap icon: via LibDBIcon if another addon ships it (then button bags such as those of
+-- minimap button addons collect it too), otherwise an own button.
 ---------------------------------------------------------------------------------------------------
 local ICON = "Interface\\Icons\\INV_Misc_Note_05"
 
@@ -1368,7 +1368,7 @@ end
 local function OwnMinimapButton()
     local db = CS.db.minimap
     local button = CreateFrame("Button", "CharSyncMinimapButton", Minimap)
-    button.db = db -- wie bei LibDBIcon: gespeicherter Winkel (minimapPos), den CharSync beim Zurücksetzen mitschreibt
+    button.db = db -- like LibDBIcon: saved angle (minimapPos), which CharSync also writes on reset
     button:SetSize(31, 31)
     button:SetFrameStrata("MEDIUM")
     button:SetFrameLevel(8)
@@ -1407,7 +1407,7 @@ local function OwnMinimapButton()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     Place()
-    C_Timer.After(1, Place) -- die Minimap-Größe steht beim Login evtl. noch nicht fest
+    C_Timer.After(1, Place) -- the minimap size may not be fixed yet at login
     Minimap:HookScript("OnSizeChanged", Place)
     function UI.UpdateMinimapButton() button:SetShown(not db.hide) end
     function UI.ResetMinimapButton()
@@ -1438,7 +1438,7 @@ function UI.CreateMinimapButton()
         })
         DBIcon:Register("CharSync", obj, CS.db.minimap)
         local function Button() return DBIcon.GetMinimapButton and DBIcon:GetMinimapButton("CharSync") end
-        -- nie als „vom Spieler platziert“ merken (sonst stellt WoW eine alte Position wieder her)
+        -- never mark as "user placed" (otherwise WoW restores an old position)
         local b = Button()
         if b and b.SetUserPlaced then pcall(b.SetUserPlaced, b, false) end
         function UI.UpdateMinimapButton()

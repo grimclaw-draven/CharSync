@@ -1,27 +1,27 @@
--- CharSync: Vorlagen speichern, Abweichungen ermitteln, übernehmen.
--- Ein Addon kann keine Dateien anderer Chars schreiben. Deshalb speichert ein Vorlage-Char eine Momentaufnahme seiner
--- Einstellungen in der accountweiten SavedVariable CharSyncDB. Jeder andere Char vergleicht sich beim Login damit und
--- übernimmt nach Prüfung die ausgewählten Abweichungen.
---   allgemeine Vorlage  (CharSyncDB.template)               – gilt für alle Chars
---   Klassen-Vorlage     (CharSyncDB.classTemplates[Klasse]) – Makros und Aktionsleisten, nur für Chars derselben Klasse
+-- CharSync: save templates, find deviations, apply them.
+-- An addon cannot write other chars' files. So a template char saves a snapshot of its
+-- settings in the account-wide SavedVariable CharSyncDB. Every other char compares itself against it at login and
+-- applies the selected deviations after review.
+--   general template  (CharSyncDB.template)               – applies to all chars
+--   class template    (CharSyncDB.classTemplates[class])  – macros and action bars, only for chars of the same class
 local ADDON, CS = ...
 local L = CS.L
 _G.CharSync = CS
 
 CS.MODULES = {}
 CS.MODULE_ORDER = {}
-CS.draggedFrames = {} -- Namen der Fenster, die in dieser Sitzung per Maus gezogen wurden
-CS.dragBefore = {} -- deren Position vor dem ersten Ziehen
-CS.minimapFrames = {} -- Elemente an der Minimap (Icons), deren Position CharSync mitführt
+CS.draggedFrames = {} -- names of the frames dragged with the mouse in this session
+CS.dragBefore = {} -- their position before the first drag
+CS.minimapFrames = {} -- elements on the minimap (icons) whose position CharSync tracks
 
--- Durchnummerierte Namen (…Frame10, …Pin12) stammen aus einem Vorrat von Markierungen (Karten-/Minimap-Pins),
--- die Addons laufend neu setzen – keine Fenster/Icons, die der Spieler verschiebt
--- Nur an der Minimap: Fenster mit Nummer am Ende (z. B. Taschen-Fenster „…Frame1“) sind normale Fenster.
+-- Numbered names (…Frame10, …Pin12) come from a pool of markers (map/minimap pins)
+-- that addons keep re-placing – not frames/icons the player moves
+-- Only on the minimap: frames with a trailing number (e.g. bag frame "…Frame1") are normal frames.
 function CS.IsPooledName(name)
     if type(name) ~= "string" or not name:find("%d+$") or name:find("^LibDBIcon") then return false end
-    if CS.draggedFrames[name] then return false end -- vom Spieler gezogen: echtes Fenster
+    if CS.draggedFrames[name] then return false end -- dragged by the player: real frame
     local f = _G[name]
-    if type(f) ~= "table" then return true end -- gibt es (noch) nicht: alte Markierung
+    if type(f) ~= "table" then return true end -- does not exist (yet): old marker
     local ok, parent = pcall(function() return f:GetParent() end)
     if not ok or type(parent) ~= "table" then return true end
     return parent == _G.Minimap or parent == _G["MinimapBackdrop"]
@@ -37,8 +37,8 @@ end
 
 function CS.Print(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffCharSync:|r " .. tostring(msg)) end
 
--- Kennung dieses Chars. Auf manchen Servern liefert UnitName nur den Vornamen – zwei Chars mit gleichem Vornamen wären
--- dann derselbe Char. Deshalb die eindeutige Char-ID (UnitGUID); nur falls die fehlt, Name-Realm wie früher.
+-- ID of this char. On some servers UnitName returns only the first name – two chars with the same first name would
+-- then be the same char. Hence the unique char ID (UnitGUID); only if it is missing, Name-Realm as before.
 function CS.LegacyKey() return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?") end
 
 function CS.CharKey()
@@ -47,7 +47,7 @@ function CS.CharKey()
     return CS.LegacyKey()
 end
 
--- Anzeige-Name des Vorlage-Chars (die Kennung selbst ist bei neuen Vorlagen eine nichtssagende ID)
+-- display name of the template char (for new templates the ID itself is a meaningless identifier)
 function CS.SourceLabel(tpl)
     if not tpl then return "?" end
     if type(tpl.source) == "string" and tpl.source:find("^Player%-") then
@@ -57,13 +57,13 @@ function CS.SourceLabel(tpl)
     return tpl.source or tpl.sourceName or "?"
 end
 
--- Alte Einträge (Kennung „Name-Realm“) auf die Char-ID umstellen. Mehrdeutig, wenn mehrere Chars denselben Vornamen
--- haben: dann nur der Char, der die Vorlage zuletzt selbst gespeichert hat (gleiche Klasse, gleicher Zeitstempel).
+-- Migrate old entries (ID "Name-Realm") to the char ID. Ambiguous if several chars share the same first name:
+-- then only the char that last saved the template itself (same class, same timestamp).
 function CS.MigrateKeys()
     local db, cdb = CS.db, CS.cdb
     if not (db and cdb) then return end
     local me, legacy = CS.CharKey(), CS.LegacyKey()
-    if me == legacy or legacy:find("%-$") then return end -- keine ID oder Realm noch unbekannt: später erneut
+    if me == legacy or legacy:find("%-$") then return end -- no ID or realm still unknown: retry later
     local class = CS.PlayerClass()
     local function claim(scope, tpl)
         if tpl and tpl.source == legacy and (tpl.class == nil or tpl.class == class) and cdb.applied and cdb.applied[scope] == tpl.time then
@@ -85,8 +85,8 @@ function CS.PlayerClass()
     return file or "?", localized or file or "?"
 end
 
--- Text in der Klassenfarbe; resume = Farbcode, in dem der umgebende Text danach weiterläuft
--- (Farbcodes lassen sich nicht verschachteln: |r springt immer auf die Grundfarbe zurück)
+-- text in the class color; resume = color code in which the surrounding text continues afterwards
+-- (color codes cannot be nested: |r always jumps back to the base color)
 function CS.ClassText(class, text, resume)
     local colors = CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS
     local c = class and colors and colors[class]
@@ -95,7 +95,7 @@ function CS.ClassText(class, text, resume)
     return "|c" .. code .. tostring(text) .. "|r" .. (resume or "")
 end
 
--- deterministische Serialisierung zum Vergleichen von Werten
+-- deterministic serialization for comparing values
 function CS.Ser(v)
     local t = type(v)
     if t == "table" then
@@ -123,7 +123,7 @@ local function InitDB()
         if db.modules[m] == nil then db.modules[m] = true end
     end
     db.excluded = type(db.excluded) == "table" and db.excluded or {}
-    db.collapsed = type(db.collapsed) == "table" and db.collapsed or {} -- zugeklappte Abschnitte der Liste
+    db.collapsed = type(db.collapsed) == "table" and db.collapsed or {} -- collapsed sections of the list
     db.minimap = type(db.minimap) == "table" and db.minimap or { hide = false }
     db.included = type(db.included) == "table" and db.included or {}
     db.classTemplates = type(db.classTemplates) == "table" and db.classTemplates or {}
@@ -137,7 +137,7 @@ end
 CS.InitDB = InitDB
 
 ---------------------------------------------------------------------------------------------------
--- Vorlagen
+-- Templates
 ---------------------------------------------------------------------------------------------------
 function CS.Template(scope)
     if scope == "class" then return CS.db.classTemplates[(CS.PlayerClass())] end
@@ -149,7 +149,7 @@ function CS.IsMaster(scope)
     return CS.db.master == CS.CharKey()
 end
 
--- Wird diese Vorlage von diesem Char automatisch aktualisiert? (eigene Option, Standard aus)
+-- Is this template updated automatically by this char? (separate option, default off)
 function CS.AutoUpdates(scope) return CS.db and CS.db.autoUpdate == true and CS.IsMaster(scope) end
 
 function CS.SetMaster(scope, on)
@@ -161,8 +161,8 @@ function CS.SetMaster(scope, on)
     end
 end
 
--- auto = automatisch (Vorlage-Char): leere Ergebnisse (z. B. Aktionsleisten während des Ausloggens) ersetzen nie
--- eine gefüllte Vorlage, und ohne Änderung bleibt der Zeitstempel, damit andere Chars nicht grundlos gefragt werden.
+-- auto = automatic (template char): empty results (e.g. action bars while logging out) never replace
+-- a filled template, and without changes the timestamp stays so other chars are not asked for no reason.
 function CS.SaveTemplate(scope, silent, auto)
     local old = CS.Template(scope)
     local oldData = (old and old.source == CS.CharKey() and old.data) or {}
@@ -173,7 +173,7 @@ function CS.SaveTemplate(scope, silent, auto)
             local ok, res = pcall(def.capture)
             if ok then
                 if auto and def.isEmpty and def.isEmpty(res) then
-                    -- leer (z. B. beim Ausloggen): letzter gültiger Stand aus dem Spiel, sonst die bisherige Vorlage
+                    -- empty (e.g. when logging out): last valid state from the game, otherwise the previous template
                     if CS.live[m] ~= nil then
                         res = CS.live[m]
                     elseif oldData[m] ~= nil and not def.isEmpty(oldData[m]) then
@@ -224,9 +224,9 @@ function CS.SaveTemplate(scope, silent, auto)
     if CS.UI then CS.UI.Refresh() end
 end
 
--- Automatisch speichern (Option je Vorlage, Standard aus): höchstens einmal pro Minute und beim Ausloggen, nur bei Änderungen.
--- Dazwischen bleiben Änderungen sichtbar und lassen sich einzeln übernehmen oder zurücksetzen. CharSync merkt sich kurz nach
--- jeder Änderung den letzten gültigen Stand (CS.live), denn beim Ausloggen liefert WoW keine Aktionsleisten/Makros/Tasten mehr.
+-- Auto-save (option per template, default off): at most once per minute and on logout, only on changes.
+-- In between, changes stay visible and can be accepted or reset one by one. Shortly after each change CharSync
+-- remembers the last valid state (CS.live), because on logout WoW no longer returns action bars/macros/bindings.
 CS.AUTOSAVE_INTERVAL = 60
 CS.live = {}
 local autoPending, inWorld, ticker = false, false, nil
@@ -248,7 +248,7 @@ function CS.ScheduleAutoSave()
     autoPending = true
     C_Timer.After(3, function()
         autoPending = false
-        -- nur wenn automatisch gespeichert wird; das Fenster rechnet bei Ereignissen NICHT neu (Looten & Co. sollen nichts kosten)
+        -- only when auto-saving; the window does NOT recompute on events (looting etc. should cost nothing)
         if inWorld and not InCombatLockdown() then
             for _, scope in ipairs(CS.SCOPES) do
                 if CS.AutoUpdates(scope) then
@@ -259,7 +259,7 @@ function CS.ScheduleAutoSave()
         end
     end)
 end
--- einmal pro Minute: Vorlagen mit eingeschaltetem automatischem Speichern schreiben, wenn sich etwas geändert hat
+-- once per minute: write templates with auto-save enabled if something has changed
 function CS.AutoSaveTick()
     if not inWorld or not CS.db or InCombatLockdown() then return end
     for _, scope in ipairs(CS.SCOPES) do
@@ -281,12 +281,12 @@ function CS.StartAutoSave()
 end
 function CS.SetInWorld(v) inWorld = v end
 
--- „Als allgemeine Vorlage speichern“: alles, was zu diesem Char gehört, so wie es gerade ist
+-- "Als allgemeine Vorlage speichern": everything belonging to this char, as it is right now
 function CS.SaveAll()
     CS.SaveTemplate("general")
     local ct = CS.Template("class")
     if CS.IsMaster("class") or (ct and ct.source == CS.CharKey()) then CS.SaveTemplate("class") end
-    -- accountweite Einstellungen bleiben unberührt: die übernimmt man nur über die Knöpfe unten rechts
+    -- account-wide settings stay untouched: they are accepted only via the buttons at the bottom right
     if CS.UI and CS.UI.resetSel then
         for k in pairs(CS.UI.resetSel) do
             if not k:find("^acct:") then CS.UI.resetSel[k] = nil end
@@ -294,7 +294,7 @@ function CS.SaveAll()
     end
 end
 
--- Vorlagen, die neuer sind als das, was dieser Char zuletzt übernommen hat
+-- templates newer than what this char last applied
 function CS.PendingScopes()
     local out = {}
     for _, scope in ipairs(CS.SCOPES) do
@@ -305,10 +305,10 @@ function CS.PendingScopes()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Abweichungen
+-- Deviations
 ---------------------------------------------------------------------------------------------------
--- Eine Abweichung: { key, module, label, cur, new, desc, details = {Zeilen}, apply, reload,
---                    defaultOff = nur übernehmen, wenn ausdrücklich angehakt, blocked = Grund, warum es nicht geht }
+-- A deviation: { key, module, label, cur, new, desc, details = {lines}, apply, reload,
+--                defaultOff = apply only if explicitly ticked, blocked = reason why it cannot be applied }
 function CS.ComputeDiff()
     local items = {}
     for _, m in ipairs(CS.MODULE_ORDER) do
@@ -353,8 +353,8 @@ function CS.SetChecked(item, on)
     end
 end
 
--- Stammt die Vorlage dieses Bereichs von diesem Char selbst? Dann ist eine Abweichung eine Änderung seit dem Speichern,
--- die in die Vorlage gehört – nie etwas, das hier übernommen (also rückgängig gemacht) wird.
+-- Does this section's template come from this char itself? Then a deviation is a change since saving
+-- that belongs in the template – never something to apply (i.e. undo) here.
 function CS.IsOwn(item)
     local def = CS.MODULES[item.module]
     local tpl = def and CS.Template(def.scope)
@@ -363,7 +363,7 @@ end
 
 function CS.IsSelected(item) return CS.db.modules[item.module] and not CS.IsOwn(item) and CS.IsChecked(item) end
 
--- Vorlagen dieses Chars neu speichern, in denen sich etwas geändert hat
+-- re-save this char's templates in which something has changed
 function CS.UpdateOwnTemplates()
     local scopes = {}
     for _, it in ipairs(CS.ComputeDiff()) do
@@ -383,7 +383,7 @@ function CS.SelectedDiff()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Übernehmen
+-- Apply
 ---------------------------------------------------------------------------------------------------
 local events = CreateFrame("Frame")
 
@@ -436,7 +436,7 @@ function CS.ApplyNow()
 end
 
 ---------------------------------------------------------------------------------------------------
--- Einzelne Änderungen: in die Vorlage, zurücksetzen, rückgängig machen
+-- Single changes: into the template, reset, undo
 ---------------------------------------------------------------------------------------------------
 local function RunOne(item, message)
     if CS.InvalidateFrames then CS.InvalidateFrames() end
@@ -457,7 +457,7 @@ local function RunOne(item, message)
     return true
 end
 
--- Vorlage-Char: nur diese eine Änderung in die Vorlage schreiben
+-- template char: write only this one change into the template
 function CS.PushItem(item)
     local def = CS.MODULES[item.module]
     local tpl = def and CS.Template(def.scope)
@@ -473,14 +473,14 @@ function CS.PushItem(item)
     if CS.UI then CS.UI.Refresh() end
 end
 
--- Vorlage-Char: nur diese Einstellung bei sich selbst auf den Stand der Vorlage zurücksetzen
+-- template char: reset only this setting on itself to the template state
 function CS.ResetItem(item)
     if item.noReset then return end
     RunOne(item, L["„%s“ zurückgesetzt."])
     if CS.UI then CS.UI.Refresh() end
 end
 
--- Vor dem Übernehmen den alten Stand der betroffenen Bereiche sichern (pro Char)
+-- before applying, back up the old state of the affected sections (per char)
 function CS.SnapshotForUndo(items)
     local data, any = {}, false
     for _, it in ipairs(items) do
@@ -496,7 +496,7 @@ function CS.SnapshotForUndo(items)
     if any then CS.cdb.undo = { time = time(), data = data } end
 end
 
--- Was sich seit der letzten Übernahme vom gesicherten Stand unterscheidet (jeder Eintrag stellt den alten Stand her)
+-- what differs from the backed-up state since the last apply (each entry restores the old state)
 function CS.UndoDiff()
     local undo = CS.cdb and CS.cdb.undo
     local items = {}
@@ -583,7 +583,7 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_LOGOUT")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_LEAVING_WORLD")
--- Änderungen, nach denen ein Vorlage-Char seine Vorlage aktualisiert
+-- changes after which a template char updates its template
 local CHANGE_EVENTS = {
     "ACTIONBAR_SLOT_CHANGED",
     "UPDATE_MACROS",
@@ -611,14 +611,14 @@ events:SetScript("OnEvent", function(self, event, arg1)
         if CS.UI then CS.UI.CreateMinimapButton() end
     elseif event == "PLAYER_ENTERING_WORLD" then
         CS.MigrateKeys()
-        if arg1 then C_Timer.After(6, CS.LoginCheck) end -- nur beim echten Login, nicht bei /reload
+        if arg1 then C_Timer.After(6, CS.LoginCheck) end -- only on real login, not on /reload
         local isLogin = arg1
         C_Timer.After(8, function()
             CS.SetInWorld(true)
             CS.ScheduleAutoSave()
             CS.StartAutoSave()
-            -- accountweite Einstellungen: bei jedem Einloggen neuer Stand (nicht bei /reload – manche Addons schreiben
-            -- ihre Änderungen erst dabei, sie sollen sichtbar bleiben)
+            -- account-wide settings: new baseline on every login (not on /reload – some addons write
+            -- their changes only then, they should stay visible)
             if CS.Account and CS.db.trackAccount then
                 if isLogin then
                     pcall(CS.Account.SaveBase)
@@ -632,7 +632,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
     elseif IS_CHANGE[event] then
         CS.ScheduleAutoSave()
     elseif event == "PLAYER_LOGOUT" then
-        -- letzte Sicherung; leere Aktionsleisten/Makros/Tasten beim Ausloggen überschreiben die Vorlage nicht
+        -- last backup; empty action bars/macros/bindings on logout do not overwrite the template
         if not CS.db then return end
         for _, scope in ipairs(CS.SCOPES) do
             if CS.AutoUpdates(scope) then CS.SaveTemplate(scope, true, true) end

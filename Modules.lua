@@ -1,5 +1,5 @@
--- CharSync: Bereiche. Jeder Bereich liefert capture() (Momentaufnahme) und diff(vorlage) -> Abweichungen.
--- Reihenfolge = Reihenfolge beim Übernehmen (Makros vor Aktionsleisten, damit neue Makros schon da sind).
+-- CharSync: sections. Each section provides capture() (snapshot) and diff(template) -> deviations.
+-- Order = order when applying (macros before action bars so new macros already exist).
 local ADDON, CS = ...
 local L = CS.L
 local Ser = CS.Ser
@@ -24,9 +24,9 @@ end
 local function StripCodes(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 ---------------------------------------------------------------------------------------------------
--- 1) Interface-Optionen: CVars, die WoW pro Charakter speichert
+-- 1) Interface options: CVars that WoW stores per character
 ---------------------------------------------------------------------------------------------------
--- Spielstand/Zustand statt Einstellung -> nie synchronisieren
+-- game progress/state instead of a setting -> never sync
 local CVAR_BLACKLIST = {
     "^tracked",
     "^hardTracked",
@@ -132,7 +132,7 @@ CS.RegisterModule("cvars", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 2) Chatfenster und Chatfarben
+-- 2) Chat windows and chat colors
 ---------------------------------------------------------------------------------------------------
 local function NumChatWindows() return NUM_CHAT_WINDOWS or 10 end
 
@@ -168,7 +168,7 @@ local function ReadColors()
 end
 
 local function Hex(c) return string.format("%02x%02x%02x", (c[1] or 0) * 255, (c[2] or 0) * 255, (c[3] or 0) * 255) end
--- Farbfläche als Textur (das Zeichen ■ fehlt in den WoW-Schriften)
+-- color swatch as a texture (the ■ character is missing from the WoW fonts)
 local function Swatch(c)
     return ("|TInterface\\Buttons\\WHITE8X8:12:24:0:0:8:8:0:8:0:8:%d:%d:%d|t"):format(
         (c[1] or 0) * 255,
@@ -183,7 +183,7 @@ local function ApplyWindowSettings(f, w, i)
     if FCF_SetWindowColor and w.r then FCF_SetWindowColor(f, w.r, w.g, w.b) end
     if FCF_SetWindowAlpha and w.a then FCF_SetWindowAlpha(f, w.a) end
     if FCF_SetLocked then FCF_SetLocked(f, w.locked) end
-    if i == 2 then return end -- Kampflog: keine Nachrichtengruppen/Kanäle
+    if i == 2 then return end -- combat log: no message groups/channels
     if ChatFrame_RemoveAllMessageGroups then ChatFrame_RemoveAllMessageGroups(f) end
     for _, grp in ipairs(w.messages or {}) do
         ChatFrame_AddMessageGroup(f, grp)
@@ -198,7 +198,7 @@ local function ApplyWindowSettings(f, w, i)
     end
 end
 
--- Liste „+ dazu / − weg“ zwischen zwei sortierten Listen
+-- list "+ added / − removed" between two sorted lists
 local function ListChanges(old, new, nameOf)
     local inOld, inNew, out = {}, {}, {}
     for _, v in ipairs(old or {}) do
@@ -254,7 +254,7 @@ local function WindowDetails(cur, want)
     return d
 end
 
--- Nur die Eigenschaften, in denen sich zwei Chatfenster unterscheiden – je Seite ein kurzer Text
+-- only the properties in which two chat windows differ – one short text per side
 local function WindowDiffTexts(a, b)
     if not a.inUse or not b.inUse then
         local function state(w) return w.inUse and (w.name or L["vorhanden"]) or L["nicht vorhanden"] end
@@ -276,7 +276,7 @@ local function WindowDiffTexts(a, b)
     if a.locked ~= b.locked then
         add(a.locked and L["gesperrt"] or L["nicht gesperrt"], b.locked and L["gesperrt"] or L["nicht gesperrt"])
     end
-    -- Listen: je Seite nur, was die andere nicht hat
+    -- lists: per side only what the other one lacks
     local function only(x, y, nameOf)
         local inY, out = {}, {}
         for _, v in ipairs(y or {}) do
@@ -379,7 +379,7 @@ CS.RegisterModule("chat", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 3) Aktives Edit-Mode-Layout
+-- 3) Active Edit Mode layout
 ---------------------------------------------------------------------------------------------------
 local function EditModeLayouts()
     local f = EditModeManagerFrame
@@ -433,7 +433,7 @@ CS.RegisterModule("editmode", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 4) Tastenbelegung
+-- 4) Key bindings
 ---------------------------------------------------------------------------------------------------
 local function ReadBindings()
     local map = {}
@@ -507,7 +507,7 @@ CS.RegisterModule("bindings", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 5) Addon-Auswahl
+-- 5) Addon selection
 ---------------------------------------------------------------------------------------------------
 local A = C_AddOns or {}
 local GetNumAddOnsF = A.GetNumAddOns or GetNumAddOns
@@ -582,7 +582,7 @@ CS.RegisterModule("addons", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 6) Addon-Profile (alle Addons, die die Bibliothek Ace3/AceDB nutzen)
+-- 6) Addon profiles (all addons using the Ace3/AceDB library)
 ---------------------------------------------------------------------------------------------------
 local svNameCache
 local function AceDatabases()
@@ -641,9 +641,9 @@ CS.RegisterModule("profiles", {
                         ),
                         apply = function()
                             db:SetProfile(want)
-                            -- Manche Clients kennen den Realm-Namen beim Laden der Addons noch nicht; AceDB merkt den
-                            -- Char dann unter „Name - “ statt „Name - Realm“, je nach Ladezeitpunkt mal so, mal so.
-                            -- Damit das Profil nach dem Neuladen sicher gilt, beide Schreibweisen setzen.
+                            -- Some clients do not know the realm name yet when addons load; AceDB then stores the
+                            -- char under "Name - " instead of "Name - Realm", sometimes one way, sometimes the other depending on load timing.
+                            -- To make sure the profile applies after reload, set both spellings.
                             local keys = db.sv and db.sv.profileKeys
                             local me = UnitName and UnitName("player")
                             if type(keys) == "table" and type(me) == "string" then
@@ -661,8 +661,8 @@ CS.RegisterModule("profiles", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 7b) Fensterpositionen: verschobene Fenster, deren Position WoW pro Char merkt (IsUserPlaced, layout-local.txt).
--- Positionen, die ein Addon selbst accountweit speichert (z. B. Minimap-Knöpfe), gelten ohnehin für alle Chars.
+-- 7b) Frame positions: moved frames whose position WoW stores per char (IsUserPlaced, layout-local.txt).
+-- Positions an addon saves account-wide itself (e.g. minimap buttons) apply to all chars anyway.
 ---------------------------------------------------------------------------------------------------
 local FRAME_SKIP = { UIParent = true, WorldFrame = true, Minimap = true }
 local frameScan, frameScanAt = nil, -1
@@ -670,22 +670,22 @@ local hookedIcons = setmetatable({}, { __mode = "k" })
 
 local function Round(v) return v and math.floor(v * 10 + 0.5) / 10 end
 
--- eigene Fenster/Icons nie mitführen (die Position des CharSync-Icons speichert CharSync selbst accountweit)
+-- never track own frames/icons (CharSync saves the position of its icon itself, account-wide)
 local function SkipName(name)
-    if name == "CharSyncMinimapButton" then return false end -- eigenes Minimap-Icon: wie jedes andere Icon
+    if name == "CharSyncMinimapButton" then return false end -- own minimap icon: like any other icon
     return FRAME_SKIP[name] or name:find("^CharSync") ~= nil
 end
 
 CS.SkipFrameName = SkipName
 
--- Fenster an eine Position setzen. Minimap-Icons nie als „vom Spieler platziert“ merken (das stellt WoW nach dem
--- Laden an einer alten Stelle wieder her); bei Icons mit gespeichertem Winkel (LibDBIcon und das eigene Icon:
--- button.db.minimapPos) den Winkel mitschreiben, damit die Position auch nach dem Neuladen gilt.
+-- Set a frame to a position. Never mark minimap icons as "user placed" (WoW would restore them at an old spot
+-- after loading); for icons with a saved angle (LibDBIcon and the own icon:
+-- button.db.minimapPos) also write the angle so the position still applies after reload.
 function CS.PlaceFrame(f, name, point, rel, relPoint, x, y)
     local icon = CS.minimapFrames[name] or (type(name) == "string" and name:find("^LibDBIcon") ~= nil)
     local deg = icon and CS.IconAngle({ point = point, rel = rel or "Minimap", x = x, y = y })
     if deg then
-        -- Abstand zur Mitte wie jetzt (die Minimap kann inzwischen größer/kleiner sein), nur der Winkel ändert sich
+        -- distance to the center as now (the minimap may have grown/shrunk meanwhile), only the angle changes
         local r = math.sqrt((x or 0) ^ 2 + (y or 0) ^ 2)
         local ok, p0, r0, _, x0, y0 = pcall(f.GetPoint, f, 1)
         local relName = ok and type(r0) == "table" and r0.GetName and r0:GetName()
@@ -709,14 +709,14 @@ function CS.PlaceFrame(f, name, point, rel, relPoint, x, y)
         if deg then
             local db = rawget(f, "db")
             if type(db) == "table" then
-                db.minimapPos = deg -- LibDBIcon und das eigene Icon
-                -- LibDBIcon setzt das Icon dann selbst (mit seinem Abstand zur Mitte)
+                db.minimapPos = deg -- LibDBIcon and the own icon
+                -- LibDBIcon then places the icon itself (with its own distance to the center)
                 local addon = name:match("^LibDBIcon%d*_(.+)$")
                 local DBIcon = addon and LibStub and LibStub("LibDBIcon-1.0", true)
                 if DBIcon and DBIcon.Refresh then pcall(DBIcon.Refresh, DBIcon, addon) end
             elseif CS.Account and CS.Account.WriteIconAngle then
-                local d = deg > 180 and deg - 360 or deg -- wie atan2: -180 … 180
-                CS.Account.WriteIconAngle(name, d) -- eigener Winkel in den Addon-Einstellungen
+                local d = deg > 180 and deg - 360 or deg -- like atan2: -180 … 180
+                CS.Account.WriteIconAngle(name, d) -- own angle in the addon settings
             end
         end
         if f.SetUserPlaced then pcall(f.SetUserPlaced, f, false) end
@@ -725,7 +725,7 @@ function CS.PlaceFrame(f, name, point, rel, relPoint, x, y)
     end
 end
 
--- lesbarer Name: Minimap-Icons über LibDBIcon heißen intern „LibDBIcon10_<Addon>“
+-- readable name: minimap icons via LibDBIcon are internally called "LibDBIcon10_<Addon>"
 function CS.FrameLabel(name)
     local addon = type(name) == "string" and name:match("^LibDBIcon%d*_(.+)$")
     if addon then return L["Icon „%s“"]:format(addon) end
@@ -733,7 +733,7 @@ function CS.FrameLabel(name)
     return L["Fenster „%s“"]:format(name)
 end
 
--- gesperrte Werte (moderne Clients wie Forever) lassen sich nicht vergleichen oder verrechnen
+-- locked values (modern clients like Forever) cannot be compared or used in arithmetic
 local function Secret(v) return issecretvalue and issecretvalue(v) or false end
 
 local function ReadFrameRaw(f)
@@ -752,7 +752,7 @@ local function ReadFrameRaw(f)
     return t
 end
 
--- jedes Fenster abgesichert lesen: ein geschütztes oder fremdes Fenster darf den Bereich nie abbrechen
+-- read every frame safely: a protected or foreign frame must never abort the section
 local function ReadFrame(f)
     local ok, t = pcall(ReadFrameRaw, f)
     if ok then return t end
@@ -760,7 +760,7 @@ local function ReadFrame(f)
 end
 
 local function Movable(f)
-    -- gesperrte Werte (secret) nie auf wahr/falsch prüfen – erst Secret(), dann der Test
+    -- never test locked (secret) values for true/false – first Secret(), then the test
     local ok, forbidden = pcall(function() return f.IsForbidden and f:IsForbidden() end)
     if not ok or Secret(forbidden) or forbidden then return nil end
     local ok2, name, placed, protected = pcall(function() return f:GetName(), f:IsUserPlaced(), f.IsProtected and f:IsProtected() end)
@@ -769,7 +769,7 @@ local function Movable(f)
     return name
 end
 
--- alle verschobenen, benannten Fenster (kurz zwischengespeichert, das Durchsuchen aller Frames kostet etwas)
+-- all moved, named frames (cached briefly, scanning all frames costs something)
 local function ScanPlacedFrames()
     local now = GetTime and GetTime() or 0
     if frameScan and now - frameScanAt < 30 then return frameScan end
@@ -777,7 +777,7 @@ local function ScanPlacedFrames()
     if EnumerateFrames then
         local f = EnumerateFrames()
         while f do
-            -- billige Vorprüfung: nur verschobene Fenster genauer ansehen
+            -- cheap pre-check: only look closer at moved frames
             local ok, placed = pcall(f.IsUserPlaced, f)
             local name = ok and not Secret(placed) and placed and Movable(f) or nil
             if name and not SkipName(name) then
@@ -787,8 +787,8 @@ local function ScanPlacedFrames()
             f = EnumerateFrames(f)
         end
     end
-    -- Minimap-Icons: alle benannten Elemente an der Minimap (Icons werden nicht über StartMoving gezogen, sondern
-    -- hängen als Unterelemente an der Minimap) – für alle Addons gleich
+    -- Minimap icons: all named elements on the minimap (icons are not dragged via StartMoving but
+    -- hang as children on the minimap) – the same for all addons
     for _, parentName in ipairs({ "Minimap", "MinimapBackdrop" }) do
         local parent = _G[parentName]
         if type(parent) == "table" and parent.GetChildren then
@@ -799,7 +799,7 @@ local function ScanPlacedFrames()
                         if child.IsForbidden and child:IsForbidden() then return nil end
                         return child:GetName()
                     end)
-                    -- nur ziehbare Icons (mit Zieh-Handler), keine durchnummerierten Markierungen
+                    -- only draggable icons (with a drag handler), no numbered markers
                     local okd, drag = pcall(function() return child.GetScript and child:GetScript("OnDragStart") end)
                     if
                         okn
@@ -816,7 +816,7 @@ local function ScanPlacedFrames()
                             t[name] = pos
                             CS.minimapFrames[name] = true
                         end
-                        -- Icons ziehen sich selbst (OnDragStart + OnUpdate) statt über StartMoving: dort mithören
+                        -- icons drag themselves (OnDragStart + OnUpdate) instead of via StartMoving: listen there
                         if not hookedIcons[child] and child.HookScript then
                             hookedIcons[child] = true
                             pcall(child.HookScript, child, "OnDragStart", function(self) CS.OnDragStart(self) end)
@@ -826,7 +826,7 @@ local function ScanPlacedFrames()
             end
         end
     end
-    -- dazu alle Fenster, die in dieser Sitzung per Maus gezogen wurden (auch solche, die WoW sich nicht merkt)
+    -- plus all frames dragged with the mouse in this session (including ones WoW does not remember)
     for name in pairs(CS.draggedFrames) do
         local fr = _G[name]
         if t[name] == nil and type(fr) == "table" and not SkipName(name) then
@@ -840,8 +840,8 @@ end
 
 CS.ScanPlacedFrames = function() return ScanPlacedFrames() end
 
--- Jedes Fenster, das per Maus gezogen wird, läuft über StartMoving. CharSync hängt sich (ohne einzugreifen) an diese
--- WoW-Funktion und merkt sich beim ersten Anfassen die Position VOR dem Verschieben – für alle Addons gleich.
+-- Every frame dragged with the mouse goes through StartMoving. CharSync hooks (without interfering) into this
+-- WoW function and remembers the position BEFORE the move on first touch – the same for all addons.
 function CS.OnDragStart(f)
     local ok, name = pcall(function()
         if f.IsForbidden and f:IsForbidden() then return nil end
@@ -870,9 +870,9 @@ do
 end
 function CS.InvalidateFrames() frameScan = nil end
 
--- Minimap-Icons liegen im Kreis um die Minimap-Mitte. Wie weit außen, bestimmt die Minimap-Größe (und damit z. B.
--- ein Addon, das die Minimap vergrößert) – gespeichert wird von LibDBIcon und den meisten Addons nur der Winkel.
--- Deshalb vergleicht und setzt CharSync bei Icons nur den Winkel.
+-- Minimap icons sit in a circle around the minimap center. How far out is set by the minimap size (and thus e.g.
+-- by an addon that enlarges the minimap) – LibDBIcon and most addons only save the angle.
+-- So for icons CharSync compares and sets only the angle.
 function CS.IconAngle(p)
     if type(p) == "string" then
         local point, rel, _, x, y = p:match("^(.-)|(.-)|(.-)|(.-)|(.-)$")
@@ -924,7 +924,7 @@ CS.RegisterModule("frames", {
         for name in pairs(tpl) do
             names[#names + 1] = name
         end
-        -- Vorlage-Char: auch Fenster, die er verschoben hat, die Vorlage aber noch nicht kennt
+        -- template char: also frames it has moved that the template does not know yet
         local own = CS.Template("general")
         if own and own.source == CS.CharKey() then
             for name in pairs(placed) do
@@ -933,21 +933,21 @@ CS.RegisterModule("frames", {
         end
         table.sort(names)
         for _, name in ipairs(names) do
-            if not CS.IsPooledName(name) and not SkipName(name) then -- alte Einträge von Markierungen (vor dem Filter gespeichert) ignorieren
+            if not CS.IsPooledName(name) and not SkipName(name) then -- ignore old entries of markers (saved before the filter)
                 local want = tpl[name]
                 local f = _G[name]
-                -- Fenster abgesichert ansehen: gesperrte/geschützte Fenster nie direkt anfassen
+                -- inspect frames safely: never touch locked/protected frames directly
                 local exists = type(f) == "table" and pcall(function() return f.SetPoint end)
                 local usable = exists and Movable(f) ~= nil or false
                 local cur = placed[name] or (usable and ReadFrame(f)) or nil
-                -- Fenster, das WoW/Addon selbst platziert (nicht vom Spieler verschoben), die Vorlage aber kennt:
-                -- mit der tatsächlichen Position vergleichen – sonst bliebe es nach dem Zurücksetzen ewig „Standard“
+                -- frame placed by WoW/the addon itself (not moved by the player) but known to the template:
+                -- compare with the actual position – otherwise it would stay "Standard" forever after a reset
                 if not cur and want and exists then
                     local okf, bad = pcall(function() return f:IsForbidden() or f:IsProtected() end)
                     if okf and not Secret(bad) and not bad then cur = ReadFrame(f) end
                 end
-                -- in der Vorlage nicht verschoben und wieder an der Stelle vor dem ersten Ziehen: keine Abweichung
-                -- (das Fenster bleibt in dieser Sitzung erfasst, weil es gezogen wurde)
+                -- not moved in the template and back at the spot before the first drag: no deviation
+                -- (the frame stays captured this session because it was dragged)
                 if not want and cur and CS.dragBefore[name] and SamePos(cur, CS.dragBefore[name]) then cur = nil end
                 if not SamePos(cur, want) then
                     local blocked
@@ -978,8 +978,8 @@ CS.RegisterModule("frames", {
                         reload = (want == nil and not CS.dragBefore[name] and not noReset) or nil,
                         apply = function()
                             if not want then
-                                -- in der Vorlage nicht verschoben: Standardposition. Kennt CharSync die Position vor dem
-                                -- ersten Ziehen, sofort dorthin; sonst wirkt es nach dem Neuladen.
+                                -- not moved in the template: default position. If CharSync knows the position before the
+                                -- first drag, move there immediately; otherwise it takes effect after reload.
                                 local b = CS.dragBefore[name]
                                 if b then CS.PlaceFrame(f, name, b.point, b.rel, b.relPoint, b.x, b.y) end
                                 if f.SetUserPlaced then pcall(f.SetUserPlaced, f, false) end
@@ -1001,7 +1001,7 @@ CS.RegisterModule("frames", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 8) Makros (nur Chars derselben Klasse). Accountweite Makros gelten ohnehin für alle Chars.
+-- 8) Macros (only chars of the same class). Account-wide macros apply to all chars anyway.
 ---------------------------------------------------------------------------------------------------
 local function MacroLimits() return MAX_ACCOUNT_MACROS or 120, MAX_CHARACTER_MACROS or 18 end
 
@@ -1016,7 +1016,7 @@ local function ReadCharMacros()
     return list
 end
 
--- Index eines Charakter-Makros; bei gleichen Namen entscheidet zusätzlich der Text
+-- index of a character macro; with equal names the body decides as well
 local function FindCharMacro(name, body)
     local maxAcc = MacroLimits()
     local _, numChar = GetNumMacros()
@@ -1031,7 +1031,7 @@ local function FindCharMacro(name, body)
     return first
 end
 
--- Nur das Abweichende zweier Makros: die erste abweichende Zeile (und wie viele es sonst noch sind) oder die Symbole
+-- only what differs between two macros: the first differing line (and how many more there are) or the icons
 local function SplitLines(body)
     local out = {}
     for line in tostring(body or ""):gmatch("[^\n]+") do
@@ -1061,18 +1061,18 @@ local function MacroDiffTexts(a, b)
     return table.concat(ta, ", "), table.concat(tb, ", ")
 end
 
--- Makros ohne Namen (nur Leerzeichen) lesbar anzeigen
+-- show macros without a name (only spaces) readably
 local function MacroLabel(name)
     if not name or tostring(name):match("^%s*$") then return L["(ohne Namen)"] end
     return name
 end
 CS.MacroLabel = MacroLabel
 
--- Zuordnung Vorlage <-> dieser Char in Stufen, damit Umbenennen, gleiche Namen und die alphabetische
--- Umsortierung von WoW nichts durcheinanderbringen:
---   1) Name, Text und Symbol gleich (unverändert)   2) Text gleich (nur umbenannt)
---   3) Name gleich (nur Inhalt geändert)             4) Symbol gleich (umbenannt und geändert)
--- Liefert die Paare {want, have}, die offenen Vorlagen-Makros (Index -> Makro) und die vergebenen eigenen (Index -> true).
+-- Matching template <-> this char in stages so that renaming, equal names and WoW's alphabetical
+-- re-sorting do not mix anything up:
+--   1) name, body and icon equal (unchanged)      2) body equal (only renamed)
+--   3) name equal (only content changed)          4) icon equal (renamed and changed)
+-- Returns the pairs {want, have}, the open template macros (index -> macro) and the taken own ones (index -> true).
 local function MatchMacros(tpl, cur)
     local used, pairs_, open = {}, {}, {}
     for i, want in ipairs(tpl) do
@@ -1101,7 +1101,7 @@ local function MatchMacros(tpl, cur)
 end
 CS.MatchMacros = MatchMacros
 
--- Makro (Name, Text, Symbol) in einer Liste von Paaren finden: erst genau, dann Name + Symbol, dann Name
+-- find a macro (name, body, icon) in a list of pairs: exact first, then name + icon, then name
 local function FindPair(list, side, s)
     for _, pr in ipairs(list) do
         local m = pr[side]
@@ -1128,7 +1128,7 @@ CS.RegisterModule("macros", {
         local occurrence = {}
         local _, maxChar = MacroLimits()
         local free = maxChar - #cur
-        -- eindeutiger Schlüssel auch bei gleichen Namen
+        -- unique key even with equal names
         local function KeyOf(prefix, name)
             occurrence[prefix .. name] = (occurrence[prefix .. name] or 0) + 1
             local n = occurrence[prefix .. name]
@@ -1136,7 +1136,7 @@ CS.RegisterModule("macros", {
         end
         local pairs_, open, used = MatchMacros(tpl, cur)
 
-        -- Reihenfolge wie in der Vorlage
+        -- order as in the template
         local order = {}
         for i, want in ipairs(tpl) do
             order[want] = i
@@ -1165,7 +1165,7 @@ CS.RegisterModule("macros", {
                         for i, m in ipairs(tpl) do
                             if m == want then tpl[i] = neu end
                         end
-                        -- Aktionsleisten der Vorlage zeigen über Name/Symbol auf das Makro: mit umbenennen
+                        -- the template's action bars point to the macro via name/icon: rename along
                         local ct = CS.Template("class")
                         local bars = ct and ct.data and ct.data.actionbars
                         if type(bars) == "table" then
@@ -1196,7 +1196,7 @@ CS.RegisterModule("macros", {
                 }
             end
         end
-        -- fehlt bei diesem Char: anlegen
+        -- missing on this char: create
         for i, want in ipairs(tpl) do
             if open[i] then
                 local blocked
@@ -1223,7 +1223,7 @@ CS.RegisterModule("macros", {
                 }
             end
         end
-        -- 3) gibt es nur bei diesem Char: löschen nur auf ausdrücklichen Haken
+        -- 3) exists only on this char: delete only when explicitly ticked
         for i, have in ipairs(cur) do
             if not used[i] then
                 items[#items + 1] = {
@@ -1248,7 +1248,7 @@ CS.RegisterModule("macros", {
 })
 
 ---------------------------------------------------------------------------------------------------
--- 9) Aktionsleisten (nur Chars derselben Klasse)
+-- 9) Action bars (only chars of the same class)
 ---------------------------------------------------------------------------------------------------
 local NUM_SLOTS = 120
 local BAR_NAMES = {
@@ -1284,9 +1284,9 @@ local function ItemName(id)
     return n or L["Gegenstand %d"]:format(id)
 end
 
--- Welches Charakter-Makro liegt auf dem Platz? WoW nennt nur den Namen (GetActionText); bei mehreren gleichnamigen
--- Makros (z. B. alle ohne Namen) entscheidet der Zauber, den GetActionInfo auf diesem Client statt der Makronummer
--- liefert (GetMacroSpell), sonst das Symbol des Platzes.
+-- Which character macro is on the slot? WoW only gives the name (GetActionText); with several macros of the same
+-- name (e.g. all without a name) the spell decides, which GetActionInfo returns on this client instead of the macro
+-- number (GetMacroSpell), otherwise the slot's icon.
 local function MacroForSlot(slot, name, id)
     if not name then return nil end
     local maxAcc = MacroLimits()
@@ -1317,7 +1317,7 @@ local function ReadSlot(slot)
     local kind, id, sub = GetActionInfo(slot)
     if kind == "spell" then return { t = "spell", id = id, name = SpellName(id) } end
     if kind == "macro" then
-        -- Name über GetActionText: GetActionInfo liefert je nach Client statt der Makro-Nummer z. B. die Zauber-ID
+        -- name via GetActionText: depending on the client GetActionInfo returns e.g. the spell ID instead of the macro number
         local name = GetActionText and GetActionText(slot)
         local maxAcc = MacroLimits()
         local byIndex = type(id) == "number" and id > 0 and id <= maxAcc + 18 and GetMacroInfo(id) or nil
@@ -1340,11 +1340,11 @@ local function ReadSlot(slot)
     return { t = tostring(kind), id = id, sub = sub }
 end
 
--- Vergleichsschlüssel: Fähigkeiten nach Name (ein anderer Rang zählt als gleich)
+-- comparison key: abilities by name (a different rank counts as equal)
 local function SlotKey(s)
     if s.t == "spell" then return "spell:" .. tostring(s.name or s.id) end
-    -- Name + Symbol: hält gleichnamige Makros (z. B. alle ohne Namen) auseinander, ohne dass eine reine Textänderung
-    -- am Makro hier ein zweites Mal auftaucht (die steht schon im Bereich „Makros“)
+    -- name + icon: keeps macros with the same name (e.g. all without a name) apart, without a pure body change
+    -- of the macro showing up here a second time (it is already listed in the "Makros" section)
     if s.t == "macro" then return "macro:" .. tostring(s.name) .. ":" .. tostring(s.icon or "") end
     if s.t == "item" then return "item:" .. tostring(s.id) end
     if s.t == "equipmentset" then return "set:" .. tostring(s.name) end
@@ -1362,7 +1362,7 @@ local function SlotText(s)
     return s.t
 end
 
--- Zauber-/Gegenstand-Funktionen: je nach Client global (alt) oder in C_Spell/C_SpellBook/C_Item (neu, z. B. Forever)
+-- spell/item functions: depending on the client global (old) or in C_Spell/C_SpellBook/C_Item (new, e.g. Forever)
 local function SpellKnownByID(id)
     if not id then return false end
     if IsSpellKnown and IsSpellKnown(id, false) then return true end
@@ -1371,7 +1371,7 @@ local function SpellKnownByID(id)
     return false
 end
 
--- per Name: liefert der Client Infos nur für bekannte Zauber, ist das zugleich die Prüfung
+-- by name: if the client returns info only for known spells, that doubles as the check
 local function SpellInfoByName(name)
     if not name then return nil end
     if GetSpellInfo then return (GetSpellInfo(name)) end
@@ -1411,7 +1411,7 @@ local function PickupSlotContent(s)
         if SpellKnownByID(s.id) then
             PickupSpellAny(s.id)
         else
-            -- anderer Rang: über den Namen den bekannten Zauber nehmen
+            -- different rank: take the known spell via the name
             local _, known = SpellInfoByName(s.name)
             PickupSpellAny(known or s.name or s.id)
         end
@@ -1437,7 +1437,7 @@ CS.RegisterModule("actionbars", {
         end
         return t
     end,
-    -- leer = WoW hat (z. B. beim Ausloggen) keine Aktionen geliefert
+    -- empty = WoW returned no actions (e.g. while logging out)
     isEmpty = function(t)
         for _, s in pairs(t) do
             if type(s) == "table" and s.t ~= "none" then return false end
@@ -1473,9 +1473,9 @@ CS.RegisterModule("actionbars", {
                 macrosComing[m.name] = true
             end
         end
-        -- Umbenannte Makros: die Leiste vergleicht mit dem Makro dieses Chars, das zum Vorlagen-Makro gehört
-        -- (gleiche Zuordnung wie im Bereich „Makros“). So erscheint Umbenennen + Verschieben als Verschieben
-        -- desselben Makros, und Übernehmen findet es unter altem wie neuem Namen.
+        -- Renamed macros: the bar compares with this char's macro that belongs to the template macro
+        -- (same matching as in the "Makros" section). So rename + move shows up as a move
+        -- of the same macro, and applying finds it under the old and the new name.
         local mpairs = {}
         if not (opts and opts.undo) and macroTpl and macroTpl.data and type(macroTpl.data.macros) == "table" then
             mpairs = MatchMacros(macroTpl.data.macros, ReadCharMacros())
@@ -1534,7 +1534,7 @@ CS.RegisterModule("actionbars", {
                                 ClearCursor()
                                 return
                             end
-                            -- erst wie in der Vorlage (Makro evtl. gerade umbenannt), sonst das zugeordnete Makro
+                            -- first as in the template (macro possibly just renamed), otherwise the matched macro
                             PickupSlotContent(orig)
                             if not GetCursorInfo() and want ~= orig then
                                 ClearCursor()
