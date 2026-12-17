@@ -26,6 +26,14 @@ jobs:
         run: |
           grep -qx "## Version: ${{ github.ref_name }}" *.toc || { echo "::error::## Version in the .toc does not match the tag ${{ github.ref_name }}"; exit 1; }
 
+      # ## Interface must cover the live WoW Forever build (wago.tools) and the newest Forever version CurseForge
+      # offers (e.g. 1.60.2 before it goes live; needs CF_API_KEY). Missing numbers are added for the package
+      # ("16001, 16002"): the packager marks the file for each of these versions, the game does not list it as outdated.
+      - name: Interface for the newest WoW Forever versions
+        run: python3 tools/check_interface.py --source wago --fix
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
       # If a language lacks the section for the new version, the release aborts here
       - name: Build changelog texts
         run: |
