@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- **„Exportieren“** und **„Importieren“**: Vorlagen als Text zum Kopieren und Einfügen auf einen anderen PC oder Account bringen – allgemeine Vorlage, eigene Klassen-Vorlage oder alle Klassen-Vorlagen; nach dem Import prüft jeder Char die Änderungen wie gewohnt
+- Chars des importierenden Accounts bekommen die importierte Vorlage angeboten, auch wenn sie älter ist als ihr letzter Stand
+
 ## 1.0.3
 
 - Chars mit gleichem Vornamen werden jetzt unterschieden: Chars werden an ihrer eindeutigen Char-ID statt am Namen erkannt (das Spiel liefert nur den Vornamen). Bestehende Vorlagen werden automatisch umgestellt

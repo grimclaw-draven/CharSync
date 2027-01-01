@@ -37,5 +37,6 @@
 - 每个条目都可单独重置。在模板角色上，保存后的改动可逐条写入模板（**“写入模板”**）。上一次应用可以撤销（**“撤销”**）。
 - 可折叠各部分；标题中的勾选框会勾选其中全部内容。
 - **“已排除的设置”**列出你排除的全部内容——勾选即可恢复。
+- **“导出”**和**“导入”**以可复制粘贴的文本把模板带到另一台电脑或另一个账号；导入后照常检查每个角色要应用的内容。
 
-命令：`/charsync`、`/charsync save`、`/charsync saveclass`、`/charsync apply`, `/charsync icon` (找回小地图按钮)
+命令：`/charsync`、`/charsync save`、`/charsync saveclass`、`/charsync apply`、`/charsync export`、`/charsync import`, `/charsync icon` (找回小地图按钮)

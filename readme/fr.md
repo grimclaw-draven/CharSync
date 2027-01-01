@@ -37,5 +37,6 @@ Les graphismes, le son, la plupart des options d'interface et presque tous les r
 - Réinitialiser chaque entrée séparément. Sur le personnage modèle, les changements depuis l'enregistrement vont un par un dans le modèle (**« Vers le modèle »**). La dernière application peut être annulée (**« Annuler »**).
 - Replier les sections ; la case dans l'en-tête coche tout ce qu'elle contient.
 - **« Réglages exclus »** liste tout ce que tu as exclu – coche une entrée pour la récupérer.
+- **« Exporter »** et **« Importer »** transfèrent les modèles vers un autre PC ou compte sous forme de texte à copier-coller ; après l'import, tu vérifies comme d'habitude ce que chaque personnage applique.
 
-Commandes : `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (fait revenir le bouton de la minicarte)
+Commandes : `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (fait revenir le bouton de la minicarte)

@@ -37,5 +37,6 @@ Grafik, Sound, die meisten Interface-Optionen und fast alle Addon-Einstellungen 
 - Jeden Eintrag einzeln zurücksetzen. Beim Vorlage-Char gehen Änderungen seit dem Speichern einzeln in die Vorlage (**„In Vorlage“**). Die letzte Übernahme lässt sich rückgängig machen (**„Rückgängig“**).
 - Abschnitte zuklappen; der Haken in der Überschrift hakt alles darin an.
 - **„Abgewählte Einstellungen“** zeigt alles, was du abgewählt hast – Haken setzen holt es zurück.
+- **„Exportieren“** und **„Importieren“** bringen Vorlagen als Text zum Kopieren und Einfügen auf einen anderen PC oder Account; nach dem Import prüfst du wie gewohnt, was jeder Char übernimmt.
 
-Befehle: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (holt das Minimap-Icon zurück)
+Befehle: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (holt das Minimap-Icon zurück)

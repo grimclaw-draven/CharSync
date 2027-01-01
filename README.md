@@ -37,5 +37,6 @@ Graphics, sound, most interface options and almost all addon settings are accoun
 - Reset any entry on its own. On the template character, changes since saving go into the template one by one (**"To template"**). The last apply can be undone (**"Undo"**).
 - Collapse sections; the tick in a section header ticks everything in it.
 - **"Excluded settings"** lists everything you excluded – tick an entry to bring it back.
+- **"Export"** and **"Import"** move templates to another PC or account as a text to copy and paste; after importing you review as usual what each character applies.
 
-Commands: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (brings the minimap button back)
+Commands: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (brings the minimap button back)

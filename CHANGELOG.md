@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- **"Export"** and **"Import"**: move your templates to another PC or account as a text to copy and paste – choose the general template, your class template or all class templates; after importing, every character reviews the changes as usual
+- Characters on the importing account get the imported template offered even if it is older than their last save
+
 ## 1.0.3
 
 - Characters with the same first name are now told apart: characters are identified by their unique character ID instead of the name (the game only returns the first name). Existing templates are converted automatically

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- **«Exportar»** e **«Importar»**: lleva tus plantillas a otro PC o cuenta como texto para copiar y pegar – plantilla general, la de tu clase o todas las plantillas de clase; tras importar, cada personaje revisa los cambios como siempre
+- A los personajes de la cuenta que importa se les ofrece la plantilla importada aunque sea más antigua que su último estado
+
 ## 1.0.3
 
 - Los personajes con el mismo nombre ahora se distinguen: se identifican por su ID única de personaje en lugar del nombre (el juego solo devuelve el nombre de pila). Las plantillas existentes se convierten automáticamente

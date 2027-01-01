@@ -37,5 +37,6 @@
 - 每個項目都可單獨重設。在範本角色上，儲存後的變更可逐項寫入範本（**「寫入範本」**）。上一次套用可以復原（**「復原」**）。
 - 可摺疊各區段；標題中的勾選框會勾選其中全部內容。
 - **「已排除的設定」**列出你排除的全部內容——勾選即可恢復。
+- **「匯出」**和**「匯入」**以可複製貼上的文字把範本帶到另一台電腦或另一個帳號；匯入後照常檢查每個角色要套用的內容。
 
-指令：`/charsync`、`/charsync save`、`/charsync saveclass`、`/charsync apply`, `/charsync icon` (找回小地圖按鈕)
+指令：`/charsync`、`/charsync save`、`/charsync saveclass`、`/charsync apply`、`/charsync export`、`/charsync import`, `/charsync icon` (找回小地圖按鈕)

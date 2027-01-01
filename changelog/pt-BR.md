@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- **"Exportar"** e **"Importar"**: leve seus modelos para outro PC ou conta como texto para copiar e colar – modelo geral, o da sua classe ou todos os modelos de classe; depois de importar, cada personagem revisa as mudanças como sempre
+- Os personagens da conta que importa recebem o modelo importado mesmo que ele seja mais antigo que o último estado deles
+
 ## 1.0.3
 
 - Personagens com o mesmo primeiro nome agora são diferenciados: são identificados pelo ID único do personagem em vez do nome (o jogo só retorna o primeiro nome). Modelos existentes são convertidos automaticamente

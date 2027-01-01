@@ -37,5 +37,6 @@ Grafica, audio, la maggior parte delle opzioni dell'interfaccia e quasi tutte le
 - Ripristina ogni voce singolarmente. Sul personaggio modello le modifiche dal salvataggio vanno una per una nel modello (**«Nel modello»**). L'ultima applicazione si può annullare (**«Annulla»**).
 - Comprimi le sezioni; la spunta nell'intestazione spunta tutto ciò che contiene.
 - **«Impostazioni escluse»** elenca tutto ciò che hai escluso – spuntalo per recuperarlo.
+- **«Esporta»** e **«Importa»** portano i modelli su un altro PC o account come testo da copiare e incollare; dopo l'importazione controlli come al solito cosa applica ogni personaggio.
 
-Comandi: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (riporta il pulsante della minimappa)
+Comandi: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (riporta il pulsante della minimappa)

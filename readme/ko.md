@@ -37,5 +37,6 @@
 - 항목마다 따로 되돌릴 수 있습니다. 템플릿 캐릭터에서는 저장 이후의 변경을 하나씩 템플릿에 넣습니다(**"템플릿에 반영"**). 마지막 적용은 취소할 수 있습니다(**"취소"**).
 - 섹션을 접을 수 있고, 섹션 제목의 체크는 그 안의 모든 항목을 선택합니다.
 - **"제외된 설정"**에 제외한 항목이 모두 표시되며, 체크하면 다시 포함됩니다.
+- **"내보내기"**와 **"가져오기"**로 템플릿을 복사·붙여넣기용 텍스트로 만들어 다른 PC나 계정으로 옮깁니다. 가져온 뒤에는 평소처럼 각 캐릭터가 적용할 항목을 확인합니다.
 
-명령어: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (미니맵 버튼을 되돌립니다)
+명령어: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (미니맵 버튼을 되돌립니다)

@@ -37,5 +37,6 @@ Los gráficos, el sonido, la mayoría de las opciones de interfaz y casi todos l
 - Restablece cada entrada por separado. En el personaje plantilla, los cambios desde el guardado pasan uno a uno a la plantilla (**«A la plantilla»**). La última aplicación se puede deshacer (**«Deshacer»**).
 - Contrae secciones; la casilla del encabezado marca todo lo que contiene.
 - **«Ajustes excluidos»** muestra todo lo que excluiste: márcalo para recuperarlo.
+- **«Exportar»** e **«Importar»** llevan las plantillas a otro PC o cuenta como texto para copiar y pegar; tras importar, revisas como siempre lo que aplica cada personaje.
 
-Comandos: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (recupera el botón del minimapa)
+Comandos: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (recupera el botón del minimapa)

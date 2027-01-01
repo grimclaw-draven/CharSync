@@ -37,5 +37,6 @@ Gráficos, som, a maioria das opções de interface e quase todas as configuraç
 - Redefina cada entrada separadamente. No personagem modelo, as mudanças desde o salvamento vão uma a uma para o modelo (**"Para o modelo"**). A última aplicação pode ser desfeita (**"Desfazer"**).
 - Recolha seções; a caixa no cabeçalho marca tudo o que há nela.
 - **"Configurações excluídas"** lista tudo o que você excluiu – marque para trazer de volta.
+- **"Exportar"** e **"Importar"** levam os modelos para outro PC ou conta como texto para copiar e colar; depois de importar, você revisa como sempre o que cada personagem aplica.
 
-Comandos: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync icon` (traz de volta o botão do minimapa)
+Comandos: `/charsync`, `/charsync save`, `/charsync saveclass`, `/charsync apply`, `/charsync export`, `/charsync import`, `/charsync icon` (traz de volta o botão do minimapa)
