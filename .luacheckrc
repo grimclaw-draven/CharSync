@@ -29,6 +29,7 @@ read_globals = {
     "C_CVar",
     "C_Console",
     "C_EditMode",
+    "C_EncodingUtil",
     "C_EquipmentSet",
     "C_Item",
     "C_Spell",

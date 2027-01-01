@@ -52,8 +52,8 @@ local function HeaderCheck(r, list, indent)
 end
 UI.resetSel = {} -- ticked resettable entries (changes since the template, last apply, account-wide; session only)
 
-local WIDTH, HEIGHT, LEFT_W = 900, 664, 270
-local MIN_W, MIN_H = 760, 644 -- this way all three buttons on the right fit side by side even in review mode
+local WIDTH, HEIGHT, LEFT_W = 900, 692, 270
+local MIN_W, MIN_H = 760, 672 -- this way all three buttons on the right fit side by side even in review mode
 local ROW_H, HEAD_H = 50, 24
 local window, content
 local rows = {}
@@ -354,6 +354,7 @@ local function TemplateLine(scope)
     local title = scope == "class" and L["Vorlage für %s"]:format(CS.ClassText(class, classLocal, "|cffffd100")) or L["Allgemeine Vorlage"]
     if not tpl then return ("|cffffd100%s:|r |cff999999%s|r"):format(title, L["noch keine"]) end
     local me = (tpl.source == CS.CharKey()) and (" |cff00ff00" .. L["(dieser Char)"] .. "|r") or ""
+    if tpl.imported then me = me .. " |cff999999" .. L["(importiert)"] .. "|r" end
     return ("|cffffd100%s:|r %s%s – %s"):format(
         title,
         CS.ClassText(tpl.class, CS.SourceLabel(tpl)),
@@ -489,6 +490,22 @@ function UI.Build()
             CS.ClassText((CS.PlayerClass()), classLocal)
         )
     end)
+    y = y - 28
+    local half = (LEFT_W - 26) / 2
+    window.export = MakeButton(window, L["Exportieren"], half, function() UI.ShowShare("export") end)
+    window.export:SetPoint("TOPLEFT", 14, y)
+    Tip(
+        window.export,
+        L["Exportieren"],
+        L["Erzeugt einen Text mit deinen Vorlagen. Kopiere ihn und füge ihn auf einem anderen PC oder Account unter „Importieren“ ein."]
+    )
+    window.import = MakeButton(window, L["Importieren"], half, function() UI.ShowShare("import") end)
+    window.import:SetPoint("LEFT", window.export, "RIGHT", 6, 0)
+    Tip(
+        window.import,
+        L["Importieren"],
+        L["Fügt einen exportierten CharSync-Text ein. Die enthaltenen Vorlagen ersetzen die vorhandenen, danach prüfst du wie gewohnt, was dieser Char übernimmt."]
+    )
     y = y - 32
 
     window.master = MakeCheck(
@@ -1312,6 +1329,178 @@ function UI.ShowReview()
     window:Show()
     UI.Refresh()
 end
+---------------------------------------------------------------------------------------------------
+-- Export/import dialog
+---------------------------------------------------------------------------------------------------
+local share
+
+local function ShareParts()
+    return {
+        general = share.cGeneral:GetChecked() and true or false,
+        class = share.cClass:GetChecked() and true or false,
+        allClasses = share.cAll:GetChecked() and true or false,
+    }
+end
+
+local function ShareSetText(text)
+    share.text = text or ""
+    share.edit:SetText(share.text)
+    share.edit:HighlightText()
+end
+
+local function ShareExportUpdate()
+    local text, err = CS.Share.Export(ShareParts())
+    ShareSetText(text)
+    if text then
+        share.edit:SetFocus()
+        share.edit:HighlightText()
+        share.status:SetText(L["Mit Strg+C kopieren (%d Zeichen)."]:format(#text))
+    else
+        share.status:SetText("|cffff6060" .. tostring(err) .. "|r")
+    end
+end
+
+local function SharePreview(res)
+    local parts = {}
+    if res.general then parts[#parts + 1] = L["Allgemeine Vorlage"] end
+    local classes = {}
+    for class, tpl in pairs(res.classes) do
+        classes[#classes + 1] = CS.ClassText(class, tpl.classLocal or class)
+    end
+    table.sort(classes)
+    if #classes > 0 then parts[#parts + 1] = L["Klassen-Vorlagen: %s"]:format(table.concat(classes, ", ")) end
+    local first = res.general or select(2, next(res.classes))
+    return L["Von %s, Stand %s"]:format(CS.SourceLabel(first), date(L["%d.%m.%Y um %H:%M"], res.time or 0))
+        .. "\n"
+        .. table.concat(parts, "; ")
+        .. "\n|cffffd100"
+        .. L["Ersetzt die vorhandenen Vorlagen dieser Teile."]
+        .. "|r"
+end
+
+local function ShareImportUpdate()
+    local res, err = CS.Share.Parse(share.edit:GetText() or "")
+    share.res = res
+    if res then
+        share.status:SetText(SharePreview(res))
+        share.ok:Enable()
+    else
+        share.status:SetText(err and ("|cffff6060" .. err .. "|r") or L["Exportierten Text mit Strg+V einfügen."])
+        share.ok:Disable()
+    end
+end
+
+local function BuildShare()
+    if share then return end
+    share = CreateFrame("Frame", "CharSyncShareFrame", UIParent, "BasicFrameTemplateWithInset")
+    share:SetSize(540, 420)
+    share:SetPoint("CENTER")
+    share:SetFrameStrata("DIALOG")
+    share:SetClampedToScreen(true)
+    share:SetMovable(true)
+    share:EnableMouse(true)
+    share:RegisterForDrag("LeftButton")
+    share:SetScript("OnDragStart", share.StartMoving)
+    share:SetScript("OnDragStop", share.StopMovingOrSizing)
+    share:Hide()
+    tinsert(UISpecialFrames, "CharSyncShareFrame")
+    local close = share.CloseButton or _G["CharSyncShareFrameCloseButton"]
+    if type(close) == "table" and close.SetScript then close:SetScript("OnClick", function() share:Hide() end) end
+    local title = share.TitleText
+    if not title then
+        title = share:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        title:SetPoint("TOP", 0, -5)
+    end
+    share.title = title
+
+    share.cGeneral = MakeCheck(share, L["Allgemeine Vorlage"])
+    share.cGeneral:SetPoint("TOPLEFT", 12, -30)
+    share.cClass = MakeCheck(share, "")
+    share.cClass:SetPoint("TOPLEFT", 12, -54)
+    share.cAll = MakeCheck(share, L["Alle Klassen-Vorlagen"])
+    share.cAll:SetPoint("TOPLEFT", 12, -78)
+    for _, cb in ipairs({ share.cGeneral, share.cClass, share.cAll }) do
+        cb:SetScript("OnClick", ShareExportUpdate)
+    end
+
+    share.scroll = CreateFrame("ScrollFrame", "CharSyncShareScroll", share, "UIPanelScrollFrameTemplate")
+    share.scroll:SetPoint("BOTTOMRIGHT", -32, 96)
+    share.edit = CreateFrame("EditBox", nil, share.scroll)
+    share.edit:SetMultiLine(true)
+    share.edit:SetAutoFocus(false)
+    share.edit:SetMaxLetters(0)
+    share.edit:SetFontObject("ChatFontNormal")
+    share.edit:SetWidth(480)
+    share.scroll:SetScrollChild(share.edit)
+    share.edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    -- export: always fully selected, so Ctrl+C copies everything
+    share.edit:SetScript("OnEditFocusGained", function(self)
+        if share.mode == "export" then self:HighlightText() end
+    end)
+    share.edit:SetScript("OnMouseUp", function(self)
+        if share.mode == "export" then self:HighlightText() end
+    end)
+    share.edit:SetScript("OnTextChanged", function(self, userInput)
+        if share.mode == "export" then
+            -- read-only: typing restores the export text
+            if userInput and (self:GetText() or "") ~= share.text then ShareSetText(share.text) end
+        elseif userInput then
+            ShareImportUpdate()
+        end
+    end)
+    share.scroll:SetScript("OnMouseDown", function() share.edit:SetFocus() end)
+
+    share.status = share:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    share.status:SetPoint("BOTTOMLEFT", 16, 42)
+    share.status:SetPoint("RIGHT", share, "RIGHT", -16, 0)
+    share.status:SetHeight(48)
+    share.status:SetJustifyH("LEFT")
+    share.status:SetJustifyV("TOP")
+
+    share.ok = MakeButton(share, L["Importieren"], 130, function()
+        if not share.res then return end
+        CS.Share.Store(share.res)
+        share:Hide()
+        if #CS.PendingScopes() > 0 then
+            UI.ShowReview()
+        else
+            UI.Show()
+        end
+    end)
+    share.ok:SetPoint("BOTTOMRIGHT", -14, 12)
+    share.cancel = MakeButton(share, L["Schließen"], 110, function() share:Hide() end)
+    share.cancel:SetPoint("RIGHT", share.ok, "LEFT", -6, 0)
+end
+
+-- mode = "export" or "import"
+function UI.ShowShare(mode)
+    BuildShare()
+    share.mode = mode
+    share.res = nil
+    local export = mode == "export"
+    share.title:SetText(export and L["CharSync – Vorlagen exportieren"] or L["CharSync – Vorlagen importieren"])
+    for _, cb in ipairs({ share.cGeneral, share.cClass, share.cAll }) do
+        cb:SetShown(export)
+    end
+    share.scroll:ClearAllPoints()
+    share.scroll:SetPoint("TOPLEFT", 14, export and -106 or -32)
+    share.scroll:SetPoint("BOTTOMRIGHT", -32, 96)
+    share.ok:SetShown(not export)
+    share:Show()
+    if export then
+        local class, classLocal = CS.PlayerClass()
+        share.cClass.label:SetText(L["Klassen-Vorlage (%s)"]:format(CS.ClassText(class, classLocal)))
+        share.cGeneral:SetChecked(CS.db.template ~= nil)
+        share.cClass:SetChecked(CS.db.classTemplates[class] ~= nil)
+        share.cAll:SetChecked(false)
+        ShareExportUpdate()
+    else
+        ShareSetText("")
+        share.edit:SetFocus()
+        ShareImportUpdate()
+    end
+end
+
 function UI.Toggle()
     UI.Build()
     if window:IsShown() then

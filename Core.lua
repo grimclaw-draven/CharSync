@@ -658,6 +658,8 @@ SlashCmdList.CHARSYNC = function(msg)
         CS.UI.Refresh()
     elseif msg == "apply" then
         CS.ApplyNow()
+    elseif msg == "export" or msg == "import" then
+        CS.UI.ShowShare(msg)
     elseif msg == "icon" or msg == "minimap" then
         CS.UI.ResetMinimapButton()
     else
